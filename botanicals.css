@@ -1,0 +1,23 @@
+.logo-img{border-radius:50%}
+html{scroll-padding-top:78px}
+.nav-links .btn,.btn-primary{background:linear-gradient(130deg,#bf503e,#ac3c2b);color:white}
+.nav-links .btn:hover{color:white}
+.hero{min-height:0;padding-bottom:4rem}
+.hero-actions{margin-bottom:1rem}
+.eyebrow,.product-tag{color:#a13c2d}
+.hero-visual .bottle-photo{width:min(390px,80vw)}
+.product-tag{color:var(--ink);background:#fff9}
+.smallprint,.botany p,.cta-inner .cta-note{color:var(--ink-muted)}
+.smallprint{font-size:.95rem}
+.botany{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem}
+.botany article{border-radius:var(--radius-md);padding:2rem;background:linear-gradient(150deg,#cdf1de,#fff);box-shadow:var(--shadow-soft)}
+.botany article:nth-child(2){background:linear-gradient(145deg,#fff0aa,#fff)}
+.botany article:nth-child(3){background:linear-gradient(145deg,#ffd9cb,#fff)}
+.botany h3{margin:.9rem 0}
+.botany svg{width:68px;height:68px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.about{max-width:720px;text-align:center;margin:0 auto}
+.about p:last-child{font-size:1.15rem;margin-top:1rem;color:var(--ink-muted)}
+.cta-inner .cta-note{margin:1.2rem auto 0;font-size:.92rem}
+.footer-legal{flex-wrap:wrap}
+@media(max-width:900px){.botany{grid-template-columns:1fr}.nav-links{gap:.85rem}.badge-2{right:0}.hero-grid{gap:1.8rem}}
+@media(max-width:640px){.hero{padding-top:calc(var(--header-h) + 2rem)}.nav-links:not(.open){visibility:hidden}.hero-actions{gap:.6rem}.hero-actions .btn{padding:.9rem 1rem}.product-showcase{min-height:320px}.badge-3{right:0}.botany article{padding:1.5rem}.footer-grid{gap:1.3rem}}
