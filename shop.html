@@ -1,262 +1,39 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Shop the PurePhase Balancing Facial Spray for teen skincare.">
-  <title>Shop PurePhase — Balancing Facial Spray</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Balancing Facial Spray | PurePhase</title>
+<meta name="description" content="PurePhase Balancing Facial Spray is coming soon. Join the newsletter or get a text when it drops.">
+<link rel="stylesheet" href="launch.css">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&amp;display=swap" rel="stylesheet">
 </head>
-<body id="top">
-  <div class="blob blob-1" aria-hidden="true"></div>
-  <div class="blob blob-2" aria-hidden="true"></div>
-  <div class="blob blob-3" aria-hidden="true"></div>
-
-  <header class="header">
-    <nav class="nav container">
-      <a href="index.html" class="logo">
-        <img src="assets/images/logo.png" alt="" class="logo-img" width="40" height="40">
-        <span class="logo-text">PurePhase</span>
-      </a>
-      <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">
-        <span></span><span></span><span></span>
-      </button>
-      <ul class="nav-links">
-        <li><a href="index.html">Home</a></li>
-        <li><a href="index.html#values">Why PurePhase</a></li>
-        <li><a href="#buy" class="btn btn-sm">Buy Now</a></li>
-      </ul>
-    </nav>
-  </header>
-
-  <main>
-    <section class="shop-page section">
-      <div class="container">
-        <div class="section-header">
-          <p class="eyebrow">Shop PurePhase</p>
-          <h1>Balancing Facial Spray</h1>
-          <p class="section-sub">A quick refresh for busy teen skin. One simple step, anytime you need it.</p>
-        </div>
-
-        <article class="product-item product-item-featured shop-product-card">
-          <div class="product-item-visual product-photo-frame phase-spray">
-            <img
-              src="assets/images/bottle-hero.png"
-              alt="PurePhase Balancing Facial Spray bottle"
-              class="product-item-photo"
-              width="500"
-              height="500"
-            >
-          </div>
-          <div class="product-item-info">
-            <p class="eyebrow">On sale now</p>
-            <h2>Balancing Facial Spray</h2>
-            <p>Light, refreshing, and easy to keep in your bag. Mist it on when your skin needs a quick reset.</p>
-            <div class="product-meta">
-              <span class="price">$14.99</span>
-              <span class="old-price">$20</span>
-              <span class="badge-accent">On sale</span>
-            </div>
-            <ul class="shop-benefits">
-              <li>Made for school mornings, after practice, and on-the-go refreshes</li>
-              <li>All-natural formula with willow bark extract</li>
-              <li>Green tea + witch hazel for a balanced-feeling mist</li>
-            </ul>
-            <a href="#buy" class="btn btn-primary product-action">Buy now</a>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <section id="buy" class="shopify-checkout section">
-      <div class="container shopify-inner">
-        <div class="section-header">
-          <p class="eyebrow">Secure checkout</p>
-          <h2>Buy Balancing Facial Spray</h2>
-          <p class="section-sub">Checkout is powered by Shopify and opens right here on the site.</p>
-        </div>
-        <div id="product-component-1782057044723"></div>
-      </div>
-    </section>
-
-  </main>
-
-  <footer class="footer">
-    <div class="container footer-grid">
-      <div class="footer-brand">
-        <a href="index.html" class="logo">
-          <img src="assets/images/logo.png" alt="" class="logo-img" width="40" height="40">
-          <span class="logo-text">PurePhase</span>
-        </a>
-        <p>Skincare by teens, for teens. Because your skin deserves better.</p>
-      </div>
-      <div class="footer-links">
-        <h4>Shop</h4>
-        <ul>
-          <li><a href="#top">Balancing Facial Spray</a></li>
-          <li><a href="#buy">Buy Now</a></li>
-        </ul>
-      </div>
-      <div class="footer-links">
-        <h4>About</h4>
-        <ul>
-          <li><a href="index.html#values">Why PurePhase</a></li>
-        </ul>
-      </div>
-      <div class="footer-links">
-        <h4>Connect</h4>
-        <ul>
-          <li><a href="#">Instagram</a></li>
-          <li><a href="#">TikTok</a></li>
-          <li><a href="#">Contact</a></li>
-        </ul>
-      </div>
-    </div>
-    <div class="container footer-bottom">
-      <p>&copy; 2026 PurePhase. All rights reserved.</p>
-      <div class="footer-legal">
-        <a href="#">Privacy</a>
-        <a href="#">Terms</a>
-      </div>
-    </div>
-  </footer>
-
-  <script src="script.js"></script>
-  <script type="text/javascript">
-  /*<![CDATA[*/
-  (function () {
-    var scriptURL = 'https://sdks.shopifycdn.com/buy-button/latest/buy-button-storefront.min.js';
-    if (window.ShopifyBuy) {
-      if (window.ShopifyBuy.UI) {
-        ShopifyBuyInit();
-      } else {
-        loadScript();
-      }
-    } else {
-      loadScript();
-    }
-    function loadScript() {
-      var script = document.createElement('script');
-      script.async = true;
-      script.src = scriptURL;
-      (document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(script);
-      script.onload = ShopifyBuyInit;
-    }
-    function ShopifyBuyInit() {
-      var client = ShopifyBuy.buildClient({
-        domain: 'srdgwf-xv.myshopify.com',
-        storefrontAccessToken: 'b594947b86b6904749cfc181b36ca580',
-      });
-      ShopifyBuy.UI.onReady(client).then(function (ui) {
-        ui.createComponent('product', {
-          id: '8562054725793',
-          node: document.getElementById('product-component-1782057044723'),
-          moneyFormat: '%24%7B%7Bamount%7D%7D',
-          options: {
-            "product": {
-              "styles": {
-                "product": {
-                  "@media (min-width: 601px)": {
-                    "max-width": "100%",
-                    "margin-left": "0",
-                    "margin-bottom": "50px"
-                  },
-                  "text-align": "left"
-                },
-                "title": {
-                  "font-size": "26px"
-                },
-                "price": {
-                  "font-size": "18px"
-                },
-                "compareAt": {
-                  "font-size": "15.299999999999999px"
-                },
-                "unitPrice": {
-                  "font-size": "15.299999999999999px"
-                }
-              },
-              "layout": "horizontal",
-              "contents": {
-                "img": false,
-                "imgWithCarousel": true,
-                "description": true
-              },
-              "width": "100%",
-              "text": {
-                "button": "Add to cart"
-              }
-            },
-            "productSet": {
-              "styles": {
-                "products": {
-                  "@media (min-width: 601px)": {
-                    "margin-left": "-20px"
-                  }
-                }
-              }
-            },
-            "modalProduct": {
-              "contents": {
-                "img": false,
-                "imgWithCarousel": true,
-                "button": false,
-                "buttonWithQuantity": true
-              },
-              "styles": {
-                "product": {
-                  "@media (min-width: 601px)": {
-                    "max-width": "100%",
-                    "margin-left": "0px",
-                    "margin-bottom": "0px"
-                  }
-                },
-                "title": {
-                  "font-family": "Helvetica Neue, sans-serif",
-                  "font-weight": "bold",
-                  "font-size": "26px",
-                  "color": "#4c4c4c"
-                },
-                "price": {
-                  "font-family": "Helvetica Neue, sans-serif",
-                  "font-weight": "normal",
-                  "font-size": "18px",
-                  "color": "#4c4c4c"
-                },
-                "compareAt": {
-                  "font-family": "Helvetica Neue, sans-serif",
-                  "font-weight": "normal",
-                  "font-size": "15.299999999999999px",
-                  "color": "#4c4c4c"
-                },
-                "unitPrice": {
-                  "font-family": "Helvetica Neue, sans-serif",
-                  "font-weight": "normal",
-                  "font-size": "15.299999999999999px",
-                  "color": "#4c4c4c"
-                }
-              },
-              "text": {
-                "button": "Add to cart"
-              }
-            },
-            "option": {},
-            "cart": {
-              "text": {
-                "total": "Subtotal",
-                "button": "Checkout"
-              }
-            },
-            "toggle": {}
-          },
-        });
-      });
-    }
-  })();
-  /*]]>*/
-  </script>
-</body>
-</html>
+<body>
+<header><nav><a class="brand" href="index.html" aria-label="PurePhase home"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="19" stroke="currentColor" stroke-width="2" fill="#ffdd58"/><path d="M10 19q3-8 6 0m10 0q3-8 6 0M11 25q10 13 20 0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.4"/></svg>PurePhase</a><a class="info" href="index.html">Home</a><a class="btn" href="#alerts">Get launch alerts</a></nav></header>
+<main>
+<section class="hero">
+<div><p class="label">Coming soon · 100 mL / 3.4 fl oz</p>
+<h1>Balancing<br>Facial <em>Spray.</em></h1>
+<p class="lede">A light facial mist with green tea, willow bark and witch hazel. Keep it in your bag for a quick refresh between class and practice.</p>
+<div class="actions"><a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSdoUyyTY9g1M5JA_EVGmsjsAcBVil3N6NKN8OOikne6RX9yKw/viewform">Notify me <span aria-hidden="true">↗</span></a><a href="#values">What’s inside</a></div>
+<p class="note">Choose email or text. Preorders haven’t opened yet.</p></div>
+<div class="photo"><img width="500" height="500" src="assets/images/bottle-hero.png" alt="PurePhase Balancing Facial Spray in a 100 mL amber bottle"><span class="star" aria-hidden="true">✦</span><span class="star small" aria-hidden="true">✦</span><span class="stamp">Coming<br>soon!</span></div>
+</section>
+<div class="band">Green tea <span>✦</span> Willow bark <span>✦</span> Witch hazel</div>
+<section id="values" class="inner grid">
+<div><p class="label">Inside the bottle</p>
+<h2>Meet the mist.</h2>
+<p>We paired green tea and witch hazel with willow bark extract in a fine facial mist. The full ingredient list will be available before you order.</p></div>
+<div><div class="row"><h3>How big is it?</h3><p>3.4 fl oz (100 mL), with a spray pump and a cap for your bag.</p></div><div class="row"><h3>When can I order?</h3><p>We’ll announce the date and price on our launch list. Signing up won’t reserve a bottle or charge you.</p></div></div>
+</section>
+<section class="launch" id="alerts"><div class="inner">
+<p class="label">The PurePhase launch list</p>
+<h2>Know when it drops.</h2>
+<p>Join our newsletter for product news and preorder updates, or choose one text when the spray launches.</p>
+<a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSdoUyyTY9g1M5JA_EVGmsjsAcBVil3N6NKN8OOikne6RX9yKw/viewform">Join the launch list <span aria-hidden="true">↗</span></a>
+<p class="note">Opens a secure Google Form. Ages 13+. U.S. mobile numbers only for texts. Message and data rates may apply.</p>
+</div></section></main>
+<footer><a class="brand" href="index.html" aria-label="PurePhase home"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="19" stroke="currentColor" stroke-width="2" fill="#ffdd58"/><path d="M10 19q3-8 6 0m10 0q3-8 6 0M11 25q10 13 20 0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.4"/></svg>PurePhase</a><a href="https://docs.google.com/forms/d/e/1FAIpQLSdoUyyTY9g1M5JA_EVGmsjsAcBVil3N6NKN8OOikne6RX9yKw/viewform">Join the newsletter ↗</a><span>© 2026 PurePhase</span></footer>
+</body></html>
