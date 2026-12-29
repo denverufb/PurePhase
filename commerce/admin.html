@@ -5,7 +5,7 @@
 <main><p id="notice" role="status"></p>
 <form id="login" class="card"><small>PRIVATE WORKSPACE</small><h1>Welcome back.</h1><label>Admin key<input id="key" type="password" autocomplete="current-password" minlength="32" required></label><button>Sign in</button></form>
 <div hidden id="app">
-<div class="top"><div><small>BALANCING FACIAL SPRAY &nbsp; / &nbsp; 100 ML</small><h1>Preorder overview</h1></div><span class="pill">Checkout closed</span></div>
+<div class="top"><div><small>BALANCING FACIAL SPRAY &nbsp; / &nbsp; 100 ML • SHIP BY MARCH 1, 2027</small><h1>Preorder overview</h1></div><span class="pill">Checkout closed</span></div>
 <section class="metrics"><article>Product sales<strong id="sales"></strong></article><article>Orders<strong id="count"></strong></article><article>Committed bottles<strong id="committed"></strong></article><article>Remaining capacity<strong id="left"></strong></article></section>
 <nav><button data-page="orders" aria-pressed="true">Orders</button><button data-page="inventory">Inventory</button><button data-page="shipping">Shipping</button></nav>
 <section id="orders" class="page card">
@@ -26,9 +26,9 @@
 <div class="dims"><label>Length<input name="length" type="number" step="any" min=".01" required></label><label>Width<input name="width" type="number" step="any" min=".01" required></label><label>Height<input name="height" type="number" step="any" min=".01" required></label></div>
 <label>Weight including packaging (oz)<input name="weight" type="number" step="any" min=".01" required></label>
 <button>Save measured parcel</button><div id="sizes"></div></form>
-<form id="quote" class="card"><h2>Test shipping rates</h2><p id="connection"></p><p>Use a test destination. Requesting rates sends both addresses to Shippo. No postage will be purchased.</p>
-<label>Bottles<select name="qty" required></select></label><div class="address"></div><button id="rate">Check rates</button></form>
-<article class="card"><h2>Carrier comparison</h2><p>Test rates only. Totals include the spray and shipping before taxes.</p><div id="results" aria-live="polite"></div></article>
+<form id="quote" class="card"><h2>Shipping quotes</h2><p id="connection"></p><p>Use a test destination. Requesting rates sends both addresses to Shippo. No postage will be purchased.</p>
+<label>Bottles<select name="qty" required></select></label><div class="address"></div><label>Shippo mode<select name="mode"><option value="test">Test rates</option><option value="live">Live quotes only</option></select></label><button id="rate">Check rates</button></form>
+<article class="card"><h2>Carrier comparison</h2><p>Rates are estimates. Totals include the spray and shipping before taxes.</p><div id="results" aria-live="polite"></div></article>
 </section></div></main>
 <template id="fields"><label>Street and unit<input name="street1" maxlength="100" required></label><label>City<input name="city" maxlength="100" required></label><div class="dims"><label>State<input name="state" pattern="[a-zA-Z]{2}" maxlength="2" required></label><label>ZIP code<input name="zip" inputmode="numeric" pattern="[0-9]{5}" required></label></div></template>
 </body></html>

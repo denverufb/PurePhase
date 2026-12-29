@@ -30,7 +30,7 @@ for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>{
  $('notice').textContent=''
 }
 async function render(){
- const {product,orders,stats,price,parcels,sender,shippo}=await api('dashboard')
+ const {product,orders,stats,price,parcels,sender,shippo,liveShippo}=await api('dashboard')
  version=product.version
  $('login').hidden=true
  $('app').hidden=$('logout').hidden=false
@@ -57,9 +57,14 @@ async function render(){
   add($('sizes'),'p',p.qty+' × spray · '+[p.length,p.width,p.height].join(' × ')+' in · '+p.weight+' oz')
   add(qty,'option',p.qty).value=p.qty
  }
+ if(!parcels.some(p=>p.qty===1)){
+  add(qty,'option','1 (estimate)').value=1
+  add($('sizes'),'p','Provisional • 5 × 2 × 3 in · 12 oz. Save a measured one-bottle parcel to replace this estimate.')
+ }
+ $('quote').elements.mode.options[1].disabled=!liveShippo
  if(sender)for(const k of ['street1','state','city','zip'])$('sender').elements[k].value=sender[k]||''
- $('connection').textContent=!shippo?'Shippo test key needed.':!sender?.street1?'Add a sender address.':!parcels.length?'Add a measured package.':'Test key configured. Request a rate to verify it.'
- $('rate').disabled=!(shippo&&sender?.street1&&parcels.length)
+ $('connection').textContent=!shippo?'Shippo test key needed.':!sender?.street1?'Add a sender address.':liveShippo?'Live and test keys configured. Select a mode below.':'Test key configured.'
+ $('rate').disabled=!(shippo&&sender?.street1)
  $('results').replaceChildren()
 }
 async function save(path,b){
@@ -79,7 +84,8 @@ $('quote').oninput=()=>$('results').replaceChildren()
 submit('quote',async b=>{
  $('results').replaceChildren()
  const current=JSON.stringify(b)
- const {options,subtotal}=await api('quote',{...b,qty:+b.qty})
+ const {options,subtotal,estimated}=await api('quote',{...b,qty:+b.qty,live:b.mode==='live'})
  if(current!==JSON.stringify(Object.fromEntries(new FormData($('quote')))))return
+ add($('results'),'p',b.mode.toUpperCase()+(estimated?' · estimated box and weight':' · saved parcel'))
  for(const o of options)add($('results'),'p',[o.provider,o.service,money(o.shipping)+' shipping',money(o.shipping+subtotal)+' total'].join(' · '))
 })

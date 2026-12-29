@@ -63,8 +63,37 @@ const list=await rates(testEnv,sender,sender,box,async(url,init)=>{
  assert.equal(body.parcels[0].mass_unit,'oz')
  assert.equal(body.parcels[0].weight,'13')
  assert.equal(body.async,false)
- return Response.json({rates:['6.00','4.59','-2','bad'].map(amount=>({amount,currency:'USD',object_id:'sample'}))})
+ return Response.json({rates:['6.00','4.59','-2','bad'].map(amount=>({amount,currency:'USD',provider:'USPS',servicelevel:{name:'Ground'},object_id:'sample'}))})
 })
 assert.equal(list.map(x=>x.shipping).join(','),'459,600')
+const {webcrypto}=await import('node:crypto')
+const now=Math.floor(Date.now()/1000)
+const secret='whsec_'+randomUUID()
+const fixture={...env,STRIPE_TEST_KEY:'rk_test_dummy',STRIPE_TEST_PUBLIC:'pk_test_dummy',SHIPPO_TOKEN:'shippo_test_dummy',STRIPE_TEST_WEBHOOK:secret,PUBLIC_CHECKOUT:'enabled'}
+const simulated=async(url,init)=>{
+ if(url.endsWith('/shipments/'))return Response.json({rates:[{provider:'USPS',currency:'USD',amount:'5.50',servicelevel:{name:'Ground'},object_id:'simulated'}]})
+ assert.equal(init.body.get('shipping_options[0][shipping_rate_data][fixed_amount][amount]'),'550')
+ assert.equal(init.body.get('line_items[0][price_data][unit_amount]'),'1499')
+ return Response.json({client_secret:'dummy',id:'cs_test_dummy',livemode:false})
+}
+const post=async(path,data,headers={})=>worker.fetch(new Request(origin+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...headers},body:JSON.stringify(data)}),fixture)
+const payload={...sender,name:'Example Customer',email:'sample@example.com',shipping:550,service:'Ground',provider:'USPS'}
+const prev=globalThis.fetch
+try{
+ globalThis.fetch=simulated
+ assert.equal((await post('/buy/start',{...payload,shipping:1})).status,409)
+ assert.equal((await post('/buy/start',payload)).status,200)
+ const order=db.prepare("SELECT * FROM orders WHERE payment_ref='cs_test_dummy'").get()
+ assert.equal(order.status,'reserved')
+ const session={id:order.payment_ref,livemode:false,client_reference_id:order.id,payment_status:'paid',currency:'usd',amount_subtotal:1499,amount_total:2049,total_details:{amount_shipping:550},metadata:{source:'purephase',order_id:order.id}}
+ const evt={type:'checkout.session.completed',livemode:false,data:{object:session}}
+ assert.equal((await post('/stripe/webhook',evt)).status,400)
+ const enc=new TextEncoder()
+ const h=await webcrypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign'])
+ const sig=Array.from(new Uint8Array(await webcrypto.subtle.sign('HMAC',h,enc.encode(now+'.'+JSON.stringify(evt))))).map(n=>n.toString(16).padStart(2,'0')).join('')
+ for(let i=0;i<2;i++)assert.equal((await post('/stripe/webhook',evt,{'Stripe-Signature':'t='+now+',v1='+sig})).status,200)
+ assert.equal(db.prepare("SELECT status FROM orders WHERE payment_ref='cs_test_dummy'").get().status,'paid')
+}finally{globalThis.fetch=prev}
+
 db.close()
-export const result='Passed authentication, origin, inventory, simulation, assets, rate handling and disabled checkout tests'
+export const result='Passed authentication, origin, inventory, simulation, assets, rate handling checkout totals, invalid signatures and duplicate webhook tests'
