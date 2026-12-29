@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="PurePhase — teen skincare featuring the Balancing Facial Spray. Developed by teens, for teens.">
+  <title>Test checkout | PurePhase</title><meta name="robots" content="noindex,nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+<link rel="icon" href="assets/images/logo.png"><link rel="stylesheet" href="botanicals.css"><meta name="referrer" content="no-referrer"><style>
+.preview{max-width:1060px;margin:auto;padding:clamp(85px,10vw,130px) 5% 65px}
+.preview .split,.preview .dims{display:grid;grid-template-columns:1fr 1.15fr;gap:20px;align-items:start}
+.preview .card{background:#fff;border-radius:26px;box-shadow:0 8px 35px #1d284810;padding:clamp(18px,3vw,34px);min-width:0}
+.preview .summary{background:var(--gradient-card);text-align:center}
+.preview h1{font-size:clamp(24px,3vw,34px);line-height:1.14;margin:10px 0}
+.preview strong{font-size:24px}.preview p{line-height:1.45;margin:12px 0;color:var(--ink-muted)}
+.preview .dims{grid-template-columns:1fr 1fr;gap:12px}
+.preview input,.preview button{font:inherit;font-size:16px;padding:11px 14px;width:100%;border:1px solid #cad3db;border-radius:13px;background:white;color:var(--ink)}
+.preview button{background:var(--ink);color:white;cursor:pointer;font-weight:600;border:none}
+.preview button:hover{background:#334675}.preview button:disabled{opacity:.5}
+.preview label{display:block;margin-top:10px;font-size:14px;font-weight:600}
+.preview input{display:block;margin-top:4px;min-width:0;font-weight:400}
+.preview img{width:100%;height:225px;object-fit:contain}
+.preview #sandbox{background:#fff2b3;color:var(--ink);border-radius:15px;padding:16px;text-align:center}
+.preview #notice{font-weight:600;text-align:center;margin:18px auto}
+.preview [hidden]{display:none!important}
+.preview:has(#delivery[hidden]) .split{display:none}
+#payment{scroll-margin-top:95px}
+@media(max-width:720px){.preview .split{grid-template-columns:1fr}.preview img{height:112px}.preview .summary{padding:15px}.preview #date{font-size:14px}}
+</style></head>
+<body id="top">
+  <div class="blob blob-1" aria-hidden="true"></div>
+  <div class="blob blob-2" aria-hidden="true"></div>
+  <div class="blob blob-3" aria-hidden="true"></div>
+
+  <header class="header">
+    <nav class="nav container">
+      <a href="index.html" class="logo">
+        
+        <img src="assets/images/logo.png" alt="" class="logo-img" width="40" height="40">
+        <span class="logo-text">PurePhase</span>
+      </a>
+      <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-links">
+<li><a href="shop.html">The spray</a></li>
+<li><a href="index.html#ingredients">Ingredients</a></li><li><a href="index.html#values">Why PurePhase</a></li>
+<li><a class="btn btn-sm" href="index.html#alerts">Get launch alerts</a></li></ul></nav></header>
+<main class="preview"><p id="sandbox"><b>Test checkout</b> · No charge, shipment or reservation. Use the sample details and a Stripe test card only.</p><p role="status" id="notice">Checking availability…</p>
+<div class="split"><section class="card summary"><img src="assets/images/bottle-hero.png" alt="PurePhase facial spray"><small>1 BOTTLE · 100 ML</small><h1>Balancing Facial Spray</h1><strong>$14.99</strong><p id="date"></p><a href="shop.html">Back to the spray</a></section>
+<form autocomplete="off" class="card" hidden id="delivery"><h2>US delivery</h2><label>Full name<input required maxlength="80" name="name"></label><label>Email<input required maxlength="200" type="email" name="email"></label>
+<label>Street and unit<input required maxlength="100" name="street1"></label><label>City<input required maxlength="100" name="city"></label><div class="dims"><label>State<input name="state" required pattern="[a-zA-Z]{2}" maxlength="2"></label><label>ZIP<input name="zip" required pattern="[0-9]{5}" inputmode="numeric"></label></div>
+<p>Shippo uses these sample details to estimate postage. Please leave personal information out of this test.</p><button>Get shipping rates</button><div id="options"></div></form></div>
+<section id="payment"></section></main><script type="module">const get=id=>document.getElementById(id),form=get('delivery')
+const notice=t=>get('notice').textContent=t
+const payload=()=>Object.fromEntries(new FormData(form))
+async function api(path,body){
+ const r=await fetch('https://purephase-operations.aereon-14c.workers.dev/buy/'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+ const data=await r.json()
+ if(!r.ok)throw Error(data.error)
+ return data
+}
+async function init(){
+ Object.entries({name:'Test Customer',email:'checkout-test@example.com',street1:'1 Market St',city:'San Francisco',state:'CA',zip:'94105'}).forEach(([k,v])=>form.elements[k].value=v)
+ const id=new URLSearchParams(location.search).get('order')
+ if(id){
+  const {status,test}=await api('status/'+encodeURIComponent(id))
+  get('sandbox').hidden=!test
+  notice((test?'Test mode. ':'')+(['paid','packed','shipped'].includes(status)?'Test complete. No charge or shipment.':status==='cancelled'?'This checkout expired.':'Confirmation pending. Refresh in a moment. Please do not pay again.'))
+  return
+ }
+ const cfg=await api('settings')
+ if(cfg.live!==false)throw Error('Preview unavailable.')
+ notice('Review your address before choosing a rate.')
+ get('date').textContent=cfg.live?'Charged today. Ships by March 1, 2027.':'Shipping estimate for one 12 oz package.'
+ form.hidden=false
+}
+const choices=get('options')
+form.oninput=()=>choices.replaceChildren()
+form.onsubmit=async e=>{
+ e.preventDefault()
+ const b=payload()
+ choices.replaceChildren()
+ const submit=form.querySelector('button')
+ submit.disabled=true
+ try{
+  const {options,price}=await api('rates',b)
+  if(JSON.stringify(b)!==JSON.stringify(payload()))return
+  for(const o of options){
+   const btn=document.createElement('button')
+   btn.type='button'
+   btn.textContent=o.provider+' '+o.service+' • $'+(o.shipping/100).toFixed(2)+' shipping • $'+((o.shipping+price)/100).toFixed(2)+' before tax'
+   const line=document.createElement('p')
+   line.append(btn);choices.append(line)
+   btn.onclick=async()=>{
+    if(form.hidden||JSON.stringify(b)!==JSON.stringify(payload()))return
+    form.hidden=true
+    try{
+     notice('Loading secure payment…')
+     if(!window.Stripe)await new Promise((resolve,reject)=>{
+      const script=document.createElement('script')
+      script.src='https://js.stripe.com/v3/'
+      script.onload=resolve
+      script.onerror=()=>reject(Error('Payment form could not load.'))
+      document.head.append(script)
+     })
+     const session=await api('start',{...b,...o})
+     if(!session.publishable.startsWith('pk_test_')||!session.clientSecret.startsWith('cs_test_'))throw Error('Preview unavailable.')
+     const checkout=await Stripe(session.publishable).initEmbeddedCheckout({fetchClientSecret:async()=>session.clientSecret})
+     checkout.mount('#payment')
+     notice('Test payment only. Use 4242 4242 4242 4242, a future date and any three-digit CVC.')
+     get('sandbox').scrollIntoView({block:'center'})
+    }catch(error){form.hidden=false;choices.replaceChildren();notice(error.message)}
+   }
+  }
+  notice('Choose a shipping option to continue.')
+ }catch(error){notice(error.message)}finally{submit.disabled=false}
+}
+init().catch(e=>notice(e.message))
+</script><footer class="footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a href="index.html" class="logo">
+          <img src="assets/images/logo.png" alt="" class="logo-img" width="40" height="40">
+          <span class="logo-text">PurePhase</span>
+        </a>
+        <p>Skincare by teens, for teens. Because your skin deserves better.</p>
+      </div>
+      
+<div class="footer-links"><h4>The spray</h4><ul><li><a href="shop.html">Balancing Facial Spray</a></li><li><a href="index.html#ingredients">Ingredients</a></li></ul></div>
+<div class="footer-links"><h4>About</h4><ul><li><a href="index.html#values">Why PurePhase</a></li><li><a href="index.html">Home</a></li></ul></div>
+<div class="footer-links"><h4>Connect</h4><ul><li><a href="https://docs.google.com/forms/d/e/1FAIpQLSdoUyyTY9g1M5JA_EVGmsjsAcBVil3N6NKN8OOikne6RX9yKw/viewform">Join the newsletter</a></li><li><a href="index.html#alerts">Text alerts</a></li></ul></div>
+</div><div class="container footer-bottom"><p>© 2026 PurePhase. All rights reserved.</p><div class="footer-legal"><a href="#top">Back to top ↑</a></div></div></footer>
+<script src="script.js"></script></body></html>
