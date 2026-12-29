@@ -57,9 +57,9 @@ async function render(){
   add($('sizes'),'p',p.qty+' × spray · '+[p.length,p.width,p.height].join(' × ')+' in · '+p.weight+' oz')
   add(qty,'option',p.qty).value=p.qty
  }
- if(sender)for(const k of ['street1','state','city','zip'])$('sender').elements[k].value=sender[k]
- $('connection').textContent=!shippo?'Shippo test key needed.':!sender?'Add a sender address.':!parcels.length?'Add a measured package.':'Test key configured. Request a rate to verify it.'
- $('rate').disabled=!(shippo&&sender&&parcels.length)
+ if(sender)for(const k of ['street1','state','city','zip'])$('sender').elements[k].value=sender[k]||''
+ $('connection').textContent=!shippo?'Shippo test key needed.':!sender?.street1?'Add a sender address.':!parcels.length?'Add a measured package.':'Test key configured. Request a rate to verify it.'
+ $('rate').disabled=!(shippo&&sender?.street1&&parcels.length)
  $('results').replaceChildren()
 }
 async function save(path,b){
