@@ -82,6 +82,16 @@ export default {async fetch(req,env){
   const page=path==='/preorder'
   return new Response(page?payHtml:payJS,{headers:{...headers,'Content-Type':page?'text/html; charset=utf-8':'text/javascript; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self' https://js.stripe.com https://*.js.stripe.com; style-src 'self' 'unsafe-inline'; img-src 'self' https://www.purephase.shop https://*.stripe.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://checkout.stripe.com; connect-src 'self' https://*.stripe.com; frame-ancestors 'none'; base-uri 'none'"}})
  }
+ if(path.startsWith('/buy/')&&req.headers.get('Origin')===previewSite){
+  const cors={'Access-Control-Allow-Origin':previewSite,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin','Cache-Control':'no-store'}
+  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors})
+  if(isLive(env)||env.PUBLIC_CHECKOUT!=='test')return Response.json({error:'The test checkout is closed.'},{status:403,headers:cors})
+  try{
+   const response=await storefront(req,env,(q,...args)=>args.length?env.DB.prepare(q).bind(...args):env.DB.prepare(q),path,previewSite)
+   for(const [k,v] of Object.entries(cors))response.headers.set(k,v)
+   return response
+  }catch(e){return Response.json({error:e.safe?e.message:'Preview unavailable. Please try again.'},{status:e.safe?e.code:503,headers:cors})}
+ }
  if(path.startsWith('/buy/')||path==='/stripe/webhook')return await storefront(req,env,(q,...args)=>args.length?env.DB.prepare(q).bind(...args):env.DB.prepare(q),path,origin)
  if(!path.startsWith('/api/'))return reply({error:'Not found'},404)
 
@@ -141,6 +151,7 @@ export default {async fetch(req,env){
  }catch(e){return e.safe?reply({error:e.message},e.code):reply({error:'Operation unavailable. Check database setup and inventory limits.'},503)}
 }}
 
+const previewSite='https://www.purephase.shop'
 const shipBy='2027-03-01'
 const estimate={qty:1,length:5,width:2,height:3,weight:12}
 const isLive=env=>env.CHECKOUT_MODE==='live'
@@ -160,7 +171,7 @@ async function storefront(req,env,sql,path,origin){
   const id=path.slice('/buy/status/'.length)
   requireValue(/^[a-f0-9-]{36}$/.test(id))
   const row=await sql('SELECT status,test FROM orders WHERE id=?',id).first()
-  requireValue(row,'Order not found.',404)
+  requireValue(row&&(origin!==previewSite||row.test===1),'Order not found.',404)
   return reply(row)
  }
  const available=cfg.ready&&(cfg.live?env.PUBLIC_CHECKOUT==='enabled':env.PUBLIC_CHECKOUT==='test')&&(!cfg.live||env.TAX_REVIEWED==='yes')&&Date.now()<Date.parse(shipBy+'T00:00:00Z')
@@ -197,7 +208,7 @@ async function storefront(req,env,sql,path,origin){
   'shipping_options[0][shipping_rate_data][fixed_amount][currency]':'usd',
   'custom_text[submit][message]':cfg.live?'Preorder charged today. Ships by March 1, 2027.':'Test order only. No shipment.',
   'metadata[order_id]':id,'metadata[source]':'purephase','payment_intent_data[metadata][order_id]':id,
-  return_url:origin+'/preorder?order='+id,expires_at:String(Math.floor(Date.now()/1000)+2100)
+  return_url:origin+(origin===previewSite?'/checkout.html':'/preorder')+'?order='+id,expires_at:String(Math.floor(Date.now()/1000)+2100)
  })
  if(env.STRIPE_TAX==='enabled')params.set('automatic_tax[enabled]','true')
  let session

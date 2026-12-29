@@ -77,9 +77,17 @@ const {webcrypto}=await import('node:crypto')
 const now=Math.floor(Date.now()/1000)
 const secret='whsec_'+randomUUID()
 const fixture={...env,STRIPE_TEST_KEY:'rk_test_dummy',STRIPE_TEST_PUBLIC:'pk_test_dummy',SHIPPO_TOKEN:'shippo_test_dummy',STRIPE_TEST_WEBHOOK:secret,PUBLIC_CHECKOUT:'test'}
+const shop='https://www.purephase.shop'
+const preview=(path,method='GET',site=shop,config=fixture)=>worker.fetch(new Request(origin+path,{method,headers:{Origin:site}}),config)
+assert.equal((await preview('/buy/settings')).headers.get('access-control-allow-origin'),shop)
+assert.equal((await preview('/buy/start','OPTIONS')).status,204)
+assert.equal((await preview('/api/dashboard')).headers.get('access-control-allow-origin'),null)
+assert.equal((await preview('/buy/start','OPTIONS','https://example.com')).headers.get('access-control-allow-origin'),null)
+assert.equal((await preview('/buy/settings','GET',shop,{...fixture,CHECKOUT_MODE:'live'})).status,403)
 const simulated=async(url,init)=>{
  if(url.endsWith('/shipments/'))return Response.json({rates:[{provider:'USPS',currency:'USD',amount:'5.50',servicelevel:{name:'Ground'},object_id:'simulated'}]})
  assert.equal(init.body.get('shipping_options[0][shipping_rate_data][fixed_amount][amount]'),'550')
+ assert.ok(init.body.get('return_url').startsWith(shop+'/checkout.html?order='))
  assert.equal(init.body.get('line_items[0][price_data][unit_amount]'),'1499')
  return Response.json({client_secret:'dummy',id:'cs_test_dummy',livemode:false})
 }
@@ -89,7 +97,7 @@ const prev=globalThis.fetch
 try{
  globalThis.fetch=simulated
  assert.equal((await post('/buy/start',{...payload,shipping:1})).status,409)
- assert.equal((await post('/buy/start',payload)).status,200)
+ assert.equal((await post('/buy/start',payload,{Origin:shop})).status,200)
  const order=db.prepare("SELECT * FROM orders WHERE payment_ref='cs_test_dummy'").get()
  assert.equal(order.status,'reserved')
  const session={id:order.payment_ref,livemode:false,client_reference_id:order.id,payment_status:'paid',currency:'usd',amount_subtotal:1499,amount_total:2049,total_details:{amount_shipping:550},metadata:{source:'purephase',order_id:order.id}}
