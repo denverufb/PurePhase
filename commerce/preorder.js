@@ -11,12 +11,14 @@ async function init(){
  const id=new URLSearchParams(location.search).get('order')
  if(id){
   const {status,test}=await api('status/'+encodeURIComponent(id))
+  get('sandbox').hidden=!test
   notice((test?'Test mode. ':'')+(['paid','packed','shipped'].includes(status)?'Payment confirmed. Thank you for your preorder.':status==='cancelled'?'This checkout expired.':'Confirmation pending. Refresh in a moment. Please do not pay again.'))
   return
  }
  const cfg=await api('settings')
+ get('sandbox').hidden=cfg.live
  notice('Review your address before choosing a rate.')
- get('date').textContent=cfg.live?'Preorder • Charged today.':'Test mode only. No shipment.'
+ get('date').textContent=cfg.live?'Charged today. Ships by March 1, 2027.':'Shipping estimate for one 12 oz package.'
  form.hidden=false
 }
 const choices=get('options')

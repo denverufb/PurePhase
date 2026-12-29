@@ -1,4 +1,4 @@
-// Single-origin private operations console. No public checkout or label purchases.
+// Single-origin private operations console. Sandbox and live checkout gated separately.
 import {html, client, css, payHtml, payJS} from './ui.mjs'
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
  'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://www.purephase.shop; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}
@@ -39,16 +39,36 @@ export async function rates(env,from,to,parcel,send=fetch,live=false){
  requireValue(list.length,'No eligible USD rates. Check the package and destination.',422)
  return list
 }
-async function authorized(req,env){
- const key=env.ADMIN_TOKEN
- if(!key||key.length<32)return false
- const hash=s=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))
- const [a,b]=await Promise.all([hash('Bearer '+key),hash(req.headers.get('Authorization')||'')])
- if(crypto.subtle.timingSafeEqual)return crypto.subtle.timingSafeEqual(a,b)
- const x=new Uint8Array(a),y=new Uint8Array(b)
+async function digest(value){
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))
+ return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+}
+async function throttle(req,sql,scope,limit){
+ const bucket=scope+await digest(req.headers.get('CF-Connecting-IP')||'local')
+ const period=Math.floor(Date.now()/600000)
+ await sql('CREATE TABLE IF NOT EXISTS request_counts(bucket TEXT PRIMARY KEY,period INTEGER,n INTEGER)').run()
+ const row=await sql('INSERT INTO request_counts VALUES (?,?,1) ON CONFLICT(bucket) DO UPDATE SET period=excluded.period,n=CASE WHEN period=excluded.period THEN n+1 ELSE 1 END RETURNING n',bucket,period).first()
+ requireValue(row?.n<=limit,'Too many attempts. Try again in 10 minutes.',429)
+ if(row.n===1)await sql('DELETE FROM request_counts WHERE period<?',period-1).run()
+}
+async function login(req,env,sql){
+ await throttle(req,sql,'login',8)
+ const input=await req.text()
+ requireValue(input.length<=512,'Invalid password.',401)
+ const password=JSON.parse(input)?.password
+ requireValue(typeof password==='string'&&env.ADMIN_PASSWORD?.length>=10,'Invalid password.',401)
+ const a=await digest(password),b=await digest(env.ADMIN_PASSWORD)
  let diff=0
- for(let i=0;i<32;i++)diff|=x[i]^y[i]
- return diff===0
+ for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i)
+ requireValue(!diff,'Invalid password.',401)
+ await sql('CREATE TABLE IF NOT EXISTS admin_sessions(id TEXT PRIMARY KEY,expires INTEGER)').run()
+ await sql('DELETE FROM admin_sessions WHERE expires<=?',Date.now()).run()
+ const token=crypto.randomUUID()+crypto.randomUUID()
+ await sql('INSERT INTO admin_sessions VALUES (?,?)',await digest(token),Date.now()+3600000).run()
+ return sessionReply(token)
+}
+function sessionReply(token){
+ return Response.json({ok:true},{headers:{...headers,'Set-Cookie':'__Host-pp='+token+'; Max-Age='+(token?3600:0)+'; Path=/; Secure; HttpOnly; SameSite=Strict'}})
 }
 export default {async fetch(req,env){
  try{
@@ -64,9 +84,19 @@ export default {async fetch(req,env){
  }
  if(path.startsWith('/buy/')||path==='/stripe/webhook')return await storefront(req,env,(q,...args)=>args.length?env.DB.prepare(q).bind(...args):env.DB.prepare(q),path,origin)
  if(!path.startsWith('/api/'))return reply({error:'Not found'},404)
- requireValue(await authorized(req,env),'Sign in with the configured admin key.',401)
+
  requireValue(env.DB,'Database binding missing.',503)
  const sql=(query,...params)=>params.length?env.DB.prepare(query).bind(...params):env.DB.prepare(query)
+ if(req.method==='POST')requireValue(req.headers.get('Origin')===origin&&req.headers.get('Content-Type')==='application/json','Invalid request.',403)
+ if(req.method==='POST'&&path==='/api/login')return await login(req,env,sql)
+ const sid=(req.headers.get('Cookie')||'').match(/(?:^|; *)__Host-pp=([a-f0-9-]{72})(?:;|$)/)?.[1]
+ requireValue(sid,'Please sign in.',401)
+ const hash=await digest(sid)
+ if(req.method==='POST'&&path==='/api/logout'){
+  await sql('DELETE FROM admin_sessions WHERE id=?',hash).run()
+  return sessionReply('')
+ }
+ requireValue(await sql('SELECT id FROM admin_sessions WHERE id=? AND expires>?',hash,Date.now()).first(),'Session expired. Reload to sign in.',401)
  if(req.method==='GET'&&path==='/api/dashboard'){
   const product=await sql('SELECT * FROM product').first()
   const sender=await sql('SELECT address FROM origin').first()
@@ -133,7 +163,7 @@ async function storefront(req,env,sql,path,origin){
   requireValue(row,'Order not found.',404)
   return reply(row)
  }
- const available=cfg.ready&&env.PUBLIC_CHECKOUT==='enabled'&&(!cfg.live||env.TAX_REVIEWED==='yes')&&Date.now()<Date.parse(shipBy+'T00:00:00Z')
+ const available=cfg.ready&&(cfg.live?env.PUBLIC_CHECKOUT==='enabled':env.PUBLIC_CHECKOUT==='test')&&(!cfg.live||env.TAX_REVIEWED==='yes')&&Date.now()<Date.parse(shipBy+'T00:00:00Z')
  requireValue(available,'Preorders are not open yet.',503)
  const sender=await sql('SELECT address FROM origin').first()
  const measured=await sql('SELECT * FROM parcels WHERE qty=1').first()
@@ -142,6 +172,7 @@ async function storefront(req,env,sql,path,origin){
  requireValue(!cfg.live||stock?.left_now>0,'This batch is fully reserved.',409)
  if(path==='/buy/settings'&&req.method==='GET')return reply({shipBy,price,live:cfg.live,estimated:!measured})
  requireValue(['/buy/rates','/buy/start'].includes(path)&&req.method==='POST'&&req.headers.get('Origin')===origin&&req.headers.get('Content-Type')==='application/json','Invalid request.',403)
+ await throttle(req,sql,'checkout',40)
  const raw=await req.text()
  requireValue(raw.length<=2048)
  let b

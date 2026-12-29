@@ -1,11 +1,11 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const money=n=>(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
-let key='',version
+let version
 for(const node of document.querySelectorAll('.address')) node.append($('fields').content.cloneNode(true))
 function add(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
 async function api(path,body){
- const res=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,redirect:'error'})
+ const res=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,redirect:'error'})
  const data=await res.json()
  if(!res.ok)throw Error(data.error||'Request failed.')
  return data
@@ -72,8 +72,8 @@ async function save(path,b){
  await render()
  $('notice').textContent='Saved.'
 }
-submit('login',async()=>{key=$('key').value.trim();$('key').value='';await render()})
-action('logout',()=>{key='';location.reload()})
+submit('login',async()=>{const password=$('password').value;$('password').value='';await api('login',{password});await render()})
+action('logout',async()=>{await api('logout',{});location.reload()})
 action('refresh',render)
 action('sample',()=>save('sample',{}))
 action('clear',()=>{if(confirm('Clear all sample orders?'))return save('clear-samples',{})})

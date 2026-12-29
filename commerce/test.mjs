@@ -8,15 +8,22 @@ const db=new DatabaseSync(':memory:')
 const schema=readFileSync(new URL('schema.sql',import.meta.url),'utf8')
 db.exec(schema)
 db.exec(schema)
-const env={ADMIN_TOKEN:randomUUID(),DB:{prepare(sql){
+const env={ADMIN_PASSWORD:randomUUID(),DB:{prepare(sql){
  const s=db.prepare(sql)
  let args=[]
  return {bind(...a){args=a;return this},first:()=>s.get(...args),all:()=>({results:s.all(...args)}),run:()=>({meta:s.run(...args)})}
 }}}
 const origin='https://operations.example.com'
-async function call(path,body,expected=200,key=env.ADMIN_TOKEN,source=origin){
+let cookie=''
+const loginTest=async password=>worker.fetch(new Request(origin+'/api/login',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({password})}),env)
+assert.equal((await loginTest('wrong')).status,401)
+const auth=await loginTest(env.ADMIN_PASSWORD)
+assert.equal(auth.status,200)
+assert.match(auth.headers.get('set-cookie'),/Secure; HttpOnly; SameSite=Strict/)
+cookie=auth.headers.get('set-cookie').split(';')[0]
+async function call(path,body,expected=200,key=cookie,source=origin){
  const res=await worker.fetch(new Request(origin+'/api/'+path,{
- method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,Origin:source,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}),env)
+ method:body?'POST':'GET',headers:{Cookie:key,Origin:source,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}),env)
  const data=await res.json()
  assert.equal(res.status,expected,JSON.stringify(data))
  return data
@@ -25,11 +32,11 @@ for(const path of ['/','/admin.css','/admin.js']){
  const resp=await worker.fetch(new Request(origin+path),env)
  assert.equal(resp.status,200)
  const content=await resp.text()
- assert.ok(content.length>1000&&!content.includes(env.ADMIN_TOKEN))
+ assert.ok(content.length>1000&&!content.includes(env.ADMIN_PASSWORD))
  if(path==='/admin.js')assert.ok(content.includes('/api/'))
 }
 await call('dashboard',null,401,'invalid')
-await call('sample',{},403,env.ADMIN_TOKEN,'https://example.org')
+await call('sample',{},403,env.ADMIN_PASSWORD,'https://example.org')
 await call('checkout',{},404)
 await call('product',{capacity:1,version:0,cost:300})
 await call('product',{capacity:2,version:0,cost:300},409)
@@ -69,7 +76,7 @@ assert.equal(list.map(x=>x.shipping).join(','),'459,600')
 const {webcrypto}=await import('node:crypto')
 const now=Math.floor(Date.now()/1000)
 const secret='whsec_'+randomUUID()
-const fixture={...env,STRIPE_TEST_KEY:'rk_test_dummy',STRIPE_TEST_PUBLIC:'pk_test_dummy',SHIPPO_TOKEN:'shippo_test_dummy',STRIPE_TEST_WEBHOOK:secret,PUBLIC_CHECKOUT:'enabled'}
+const fixture={...env,STRIPE_TEST_KEY:'rk_test_dummy',STRIPE_TEST_PUBLIC:'pk_test_dummy',SHIPPO_TOKEN:'shippo_test_dummy',STRIPE_TEST_WEBHOOK:secret,PUBLIC_CHECKOUT:'test'}
 const simulated=async(url,init)=>{
  if(url.endsWith('/shipments/'))return Response.json({rates:[{provider:'USPS',currency:'USD',amount:'5.50',servicelevel:{name:'Ground'},object_id:'simulated'}]})
  assert.equal(init.body.get('shipping_options[0][shipping_rate_data][fixed_amount][amount]'),'550')
@@ -95,5 +102,10 @@ try{
  assert.equal(db.prepare("SELECT status FROM orders WHERE payment_ref='cs_test_dummy'").get().status,'paid')
 }finally{globalThis.fetch=prev}
 
+await call('logout',{})
+await call('dashboard',null,401)
+for(let i=0;i<6;i++)assert.equal((await loginTest('wrong')).status,401)
+assert.equal((await loginTest(env.ADMIN_PASSWORD)).status,429)
+assert.equal((await worker.fetch(new Request(origin+'/buy/settings'),{...fixture,CHECKOUT_MODE:'live',TAX_REVIEWED:'yes',STRIPE_LIVE_KEY:'rk_live_dummy',STRIPE_LIVE_PUBLIC:'pk_live_dummy',STRIPE_LIVE_WEBHOOK:secret,SHIPPO_LIVE_TOKEN:'shippo_live_dummy'})).status,503)
 db.close()
 export const result='Passed authentication, origin, inventory, simulation, assets, rate handling checkout totals, invalid signatures and duplicate webhook tests'
