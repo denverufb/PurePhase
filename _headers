@@ -5,3 +5,10 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 /checkout*
   Cache-Control: no-store
+
+/assets/images/mark-120.jpg
+  Cache-Control: public, max-age=2592000, immutable
+/assets/images/bottle-420.png
+  Cache-Control: public, max-age=2592000, immutable
+/assets/images/bottle-250.png
+  Cache-Control: public, max-age=2592000, immutable

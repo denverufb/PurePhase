@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <link rel="preload" as="image" fetchpriority="high" href="assets/images/bottle-250.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="PurePhase — teen skincare featuring the Balancing Facial Spray. Developed by teens, for teens.">
   <title>Preorder | PurePhase</title><meta name="robots" content="noindex,nofollow">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="styles.css">
-<link rel="icon" href="assets/images/logo.png"><link rel="stylesheet" href="botanicals.css"><meta name="referrer" content="no-referrer"><style>
+<link rel="icon" href="assets/images/mark-120.jpg"><link rel="stylesheet" href="botanicals.css"><meta name="referrer" content="no-referrer"><style>
 .purchase{max-width:1060px;margin:auto;padding:clamp(85px,10vw,130px) 5% 65px}
 .purchase .split,.purchase .dims{display:grid;grid-template-columns:1fr 1.15fr;gap:20px;align-items:start}
 .purchase .card{background:#fff;border-radius:26px;box-shadow:0 8px 35px #1d284810;padding:clamp(18px,3vw,34px);min-width:0}
@@ -29,6 +30,14 @@
 .purchase:has(#delivery[hidden]) .split{display:none}
 #payment{scroll-margin-top:95px}
 @media(max-width:720px){.purchase .split{grid-template-columns:1fr}.purchase img{height:112px}.purchase .summary{padding:15px}.purchase #date{font-size:14px}}
+#options{padding:16px;background:#f5faf7;border:1px solid #c8e5da;border-radius:16px;margin:16px 0}
+#options .line{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:600}
+#options small{display:block;font-size:14px;color:var(--ink-muted);margin-top:3px}
+#options #faster{display:flex;gap:10px;cursor:pointer;border-top:1px solid #c8e5da;padding-top:12px;margin:12px 0;align-items:center;font-size:16px}
+#options input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
+#options .subtotal{border-top:1px solid #c8e5da;margin-top:14px;padding-top:12px}
+#total{font-size:21px}#shipping-status:empty{display:none}#retry{margin-bottom:10px}
+.purchase #pay:disabled{opacity:.5;cursor:default}
 </style></head>
 <body id="top">
   <div class="blob blob-1" aria-hidden="true"></div>
@@ -39,7 +48,7 @@
     <nav class="nav container">
       <a href="index.html" class="logo">
         
-        <img src="assets/images/logo.png" alt="" class="logo-img" width="40" height="40">
+        <img src="assets/images/mark-120.jpg" alt="" class="logo-img" width="40" height="40">
         <span class="logo-text">PurePhase</span>
       </a>
       <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">
@@ -50,10 +59,17 @@
 <li><a href="index.html#ingredients">Ingredients</a></li><li><a href="index.html#values">Why PurePhase</a></li>
 <li><a class="btn btn-sm" href="index.html#alerts">Get launch alerts</a></li></ul></nav></header>
 <main class="purchase"><p id="order-header"><b>Balancing Facial Spray · $14.99</b> · Ships by March 1, 2027</p><p role="status" id="notice">Checking availability…</p>
-<div class="split"><section class="card summary"><img src="assets/images/bottle-hero.png" alt="PurePhase facial spray"><small>1 BOTTLE · 100 ML</small><h1>Balancing Facial Spray</h1><strong>$14.99</strong><p id="date"></p><a href="shop.html">Back to the spray</a></section>
-<form autocomplete="on" class="card" hidden id="delivery"><h2>US delivery</h2><label>Full name<input required maxlength="80" name="name"></label><label>Email<input required maxlength="200" type="email" name="email"></label>
-<label>Street and unit<input required maxlength="100" name="street1"></label><label>City<input required maxlength="100" name="city"></label><div class="dims"><label>State<input name="state" required pattern="[a-zA-Z]{2}" maxlength="2"></label><label>ZIP<input name="zip" required pattern="[0-9]{5}" inputmode="numeric"></label></div>
-<p>We share your delivery address with Shippo to calculate shipping. You’ll see the total before you pay.</p><button>Get shipping rates</button><div id="options"></div></form></div>
+<div class="split"><section class="card summary"><img fetchpriority="high" loading="eager" src="assets/images/bottle-250.png" alt="PurePhase facial spray"><small>1 BOTTLE · 100 ML</small><h1>Balancing Facial Spray</h1><strong>$14.99</strong><p id="date"></p><a href="shop.html">Back to the spray</a></section>
+<form autocomplete="on" class="card" hidden id="delivery"><h2>US delivery</h2><label>Full name<input required maxlength="80" name="name" autocomplete="name"></label><label>Email<input required maxlength="200" type="email" name="email" autocomplete="email"></label>
+<label>Street and unit<input required maxlength="100" name="street1" autocomplete="shipping address-line1"></label><label>City<input required maxlength="100" name="city" autocomplete="shipping address-level2"></label><div class="dims"><label>State<input name="state" autocomplete="shipping address-level1" required pattern="[a-zA-Z]{2}" maxlength="2"></label><label>ZIP<input name="zip" autocomplete="shipping postal-code" required pattern="[0-9]{5}" inputmode="numeric"></label></div>
+<p>We share your delivery address with Shippo to calculate shipping. You’ll see the total before you pay.</p><p role="status" id="shipping-status"></p><button type="button" id="retry" hidden>Refresh shipping</button>
+<div id="options" hidden aria-live="polite">
+<div class="line"><span id="shipping-label"></span><b id="shipping-price"></b></div>
+<small id="transit"></small>
+<label hidden id="faster"><input type="checkbox" id="upgrade"><span>Expedited shipping<small id="difference"></small></span></label>
+<div class="line subtotal"><span>Total before tax</span><b id="total"></b></div>
+<small>Transit time starts when your preorder ships.</small></div>
+<button id="pay" disabled>Continue to payment</button></form></div>
 <section id="payment"></section></main><script type="module">const get=id=>document.getElementById(id),form=get('delivery')
 const notice=t=>get('notice').textContent=t
 const payload=()=>Object.fromEntries(new FormData(form))
@@ -79,30 +95,83 @@ async function init(){
  }
  const cfg=await api('settings')
  if(cfg.live!==true)throw Error('Preorders aren’t open yet. Join the launch list for updates.')
- notice('Review your address before choosing a rate.')
+ notice('The lowest shipping price is selected automatically.')
  get('date').textContent='You’ll be charged when you place your order. Ships by March 1, 2027.'
  form.hidden=false
+ update(true)
 }
-const choices=get('options')
-form.oninput=()=>choices.replaceChildren()
+function deliveryPair(options){
+ const days=o=>Number(o.days)>0?Number(o.days):Infinity
+ const list=options.filter(o=>Number.isSafeInteger(o.shipping)&&o.shipping>0)
+  .sort((a,b)=>a.shipping-b.shipping||days(a)-days(b))
+ const standard=list[0]
+ if(!standard)throw Error('No shipping rates available for this address.')
+ const fast=list.find(o=>days(o)<days(standard)&&Number.isFinite(days(standard)))
+ return {standard,fast}
+}
+const money=c=>'$'+(c/100).toFixed(2)
+const fields=['street1','city','state','zip']
+const destination=()=>JSON.stringify(fields.map(k=>form.elements[k].value.trim()))
+const pay=get('pay'),status=get('shipping-status'),upgrade=get('upgrade')
+let timer,version=0,quote,busy=false,previous=''
+function display(){
+ const {standard,fast,price}=quote
+ const selected=upgrade.checked&&fast?fast:standard
+ const travel=selected.days>0?' · '+selected.days+' business day'+(Number(selected.days)===1?'':'s')+' in transit':''
+ get('shipping-label').textContent=upgrade.checked?'Expedited shipping':'Standard shipping'
+ get('shipping-price').textContent=money(selected.shipping)
+ get('transit').textContent=selected.provider+' '+selected.service+travel
+ get('total').textContent=money(price+selected.shipping)
+ get('faster').hidden=!fast
+ if(fast)get('difference').textContent='+'+money(fast.shipping-standard.shipping)+' · '+fast.days+' business day'+(Number(fast.days)===1?'':'s')+' in transit'
+ get('options').hidden=false
+ pay.disabled=false
+ status.textContent=''
+}
+function update(force=false){
+ if(busy)return
+ const key=destination()
+ if(!force&&previous===key)return
+ previous=key
+ const current=++version
+ clearTimeout(timer)
+ quote=null
+ upgrade.checked=false
+ get('options').hidden=true
+ get('retry').hidden=true
+ pay.disabled=true
+ if(!fields.every(k=>form.elements[k].value.trim()&&form.elements[k].validity.valid)){
+  status.textContent='Enter your address for automatic shipping.'
+  return
+ }
+ status.textContent='Finding the lowest shipping price…'
+ timer=setTimeout(async()=>{
+  try{
+   const b=payload()
+   const {options,price}=await api('rates',{...b,name:'PurePhase',email:'rates@example.invalid'})
+   if(current!==version||destination()!==key)return
+   quote={...deliveryPair(options),price,key}
+   display()
+  }catch(error){
+   if(current!==version)return
+   status.textContent=error.message
+   get('retry').hidden=false
+  }
+ },450)
+}
+form.addEventListener('input',()=>update())
+form.addEventListener('change',()=>update())
+upgrade.onchange=()=>{if(quote)display()}
+get('retry').onclick=()=>update(true)
+window.addEventListener('pageshow',()=>update())
 form.onsubmit=async e=>{
  e.preventDefault()
- const b=payload()
- choices.replaceChildren()
- const submit=form.querySelector('button')
- submit.disabled=true
- try{
-  const {options,price}=await api('rates',b)
-  if(JSON.stringify(b)!==JSON.stringify(payload()))return
-  for(const o of options){
-   const btn=document.createElement('button')
-   btn.type='button'
-   btn.textContent=o.provider+' '+o.service+' • $'+(o.shipping/100).toFixed(2)+' shipping • $'+((o.shipping+price)/100).toFixed(2)+' before tax'
-   const line=document.createElement('p')
-   line.append(btn);choices.append(line)
-   btn.onclick=async()=>{
-    if(form.hidden||JSON.stringify(b)!==JSON.stringify(payload()))return
-    form.hidden=true
+ if(busy)return
+ if(!quote||quote.key!==destination()){update(true);return}
+ const b=payload(),o=upgrade.checked&&quote.fast?quote.fast:quote.standard
+ busy=true
+ form.hidden=true
+ get('notice').scrollIntoView({block:'center'})
     try{
      notice('Loading secure payment…')
      if(!window.Stripe)await new Promise((resolve,reject)=>{
@@ -118,18 +187,19 @@ form.onsubmit=async e=>{
      checkout.mount('#payment')
      notice('Deliver to '+b.name+' · '+b.street1+', '+b.city+', '+b.state+' '+b.zip)
      get('order-header').scrollIntoView({block:'center'})
-    }catch(error){form.hidden=false;choices.replaceChildren();notice(error.message)}
-   }
-  }
-  notice('Choose a shipping option to continue.')
- }catch(error){notice(error.message)}finally{submit.disabled=false}
+    }catch(error){
+     busy=false
+     form.hidden=false
+     notice(error.message)
+     update(true)
+    }
 }
 init().catch(e=>notice(e.message))
 </script><footer class="footer">
     <div class="container footer-grid">
       <div class="footer-brand">
         <a href="index.html" class="logo">
-          <img src="assets/images/logo.png" alt="" class="logo-img" width="40" height="40">
+          <img src="assets/images/mark-120.jpg" alt="" class="logo-img" width="40" height="40">
           <span class="logo-text">PurePhase</span>
         </a>
         <p>Skincare by teens, for teens. Because your skin deserves better.</p>
