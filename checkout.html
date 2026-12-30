@@ -10,25 +10,25 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="assets/images/logo.png"><link rel="stylesheet" href="botanicals.css"><meta name="referrer" content="no-referrer"><style>
-.preview{max-width:1060px;margin:auto;padding:clamp(85px,10vw,130px) 5% 65px}
-.preview .split,.preview .dims{display:grid;grid-template-columns:1fr 1.15fr;gap:20px;align-items:start}
-.preview .card{background:#fff;border-radius:26px;box-shadow:0 8px 35px #1d284810;padding:clamp(18px,3vw,34px);min-width:0}
-.preview .summary{background:var(--gradient-card);text-align:center}
-.preview h1{font-size:clamp(24px,3vw,34px);line-height:1.14;margin:10px 0}
-.preview strong{font-size:24px}.preview p{line-height:1.45;margin:12px 0;color:var(--ink-muted)}
-.preview .dims{grid-template-columns:1fr 1fr;gap:12px}
-.preview input,.preview button{font:inherit;font-size:16px;padding:11px 14px;width:100%;border:1px solid #cad3db;border-radius:13px;background:white;color:var(--ink)}
-.preview button{background:var(--ink);color:white;cursor:pointer;font-weight:600;border:none}
-.preview button:hover{background:#334675}.preview button:disabled{opacity:.5}
-.preview label{display:block;margin-top:10px;font-size:14px;font-weight:600}
-.preview input{display:block;margin-top:4px;min-width:0;font-weight:400}
-.preview img{width:100%;height:225px;object-fit:contain}
-.preview #order-header{background:#fff2b3;color:var(--ink);border-radius:15px;padding:16px;text-align:center}
-.preview #notice{font-weight:600;text-align:center;margin:18px auto}
-.preview [hidden]{display:none!important}
-.preview:has(#delivery[hidden]) .split{display:none}
+.purchase{max-width:1060px;margin:auto;padding:clamp(85px,10vw,130px) 5% 65px}
+.purchase .split,.purchase .dims{display:grid;grid-template-columns:1fr 1.15fr;gap:20px;align-items:start}
+.purchase .card{background:#fff;border-radius:26px;box-shadow:0 8px 35px #1d284810;padding:clamp(18px,3vw,34px);min-width:0}
+.purchase .summary{background:var(--gradient-card);text-align:center}
+.purchase h1{font-size:clamp(24px,3vw,34px);line-height:1.14;margin:10px 0}
+.purchase strong{font-size:24px}.purchase p{line-height:1.45;margin:12px 0;color:var(--ink-muted)}
+.purchase .dims{grid-template-columns:1fr 1fr;gap:12px}
+.purchase input,.purchase button{font:inherit;font-size:16px;padding:11px 14px;width:100%;border:1px solid #cad3db;border-radius:13px;background:white;color:var(--ink)}
+.purchase button{background:var(--ink);color:white;cursor:pointer;font-weight:600;border:none}
+.purchase button:hover{background:#334675}.purchase button:disabled{opacity:.5}
+.purchase label{display:block;margin-top:10px;font-size:14px;font-weight:600}
+.purchase input{display:block;margin-top:4px;min-width:0;font-weight:400}
+.purchase img{width:100%;height:225px;object-fit:contain}
+.purchase #order-header{background:#fff2b3;color:var(--ink);border-radius:15px;padding:16px;text-align:center}
+.purchase #notice{font-weight:600;text-align:center;margin:18px auto}
+.purchase [hidden]{display:none!important}
+.purchase:has(#delivery[hidden]) .split{display:none}
 #payment{scroll-margin-top:95px}
-@media(max-width:720px){.preview .split{grid-template-columns:1fr}.preview img{height:112px}.preview .summary{padding:15px}.preview #date{font-size:14px}}
+@media(max-width:720px){.purchase .split{grid-template-columns:1fr}.purchase img{height:112px}.purchase .summary{padding:15px}.purchase #date{font-size:14px}}
 </style></head>
 <body id="top">
   <div class="blob blob-1" aria-hidden="true"></div>
@@ -49,7 +49,7 @@
 <li><a href="shop.html">The spray</a></li>
 <li><a href="index.html#ingredients">Ingredients</a></li><li><a href="index.html#values">Why PurePhase</a></li>
 <li><a class="btn btn-sm" href="index.html#alerts">Get launch alerts</a></li></ul></nav></header>
-<main class="preview"><p id="order-header"><b>Balancing Facial Spray · $14.99</b> · Ships by March 1, 2027</p><p role="status" id="notice">Checking availability…</p>
+<main class="purchase"><p id="order-header"><b>Balancing Facial Spray · $14.99</b> · Ships by March 1, 2027</p><p role="status" id="notice">Checking availability…</p>
 <div class="split"><section class="card summary"><img src="assets/images/bottle-hero.png" alt="PurePhase facial spray"><small>1 BOTTLE · 100 ML</small><h1>Balancing Facial Spray</h1><strong>$14.99</strong><p id="date"></p><a href="shop.html">Back to the spray</a></section>
 <form autocomplete="on" class="card" hidden id="delivery"><h2>US delivery</h2><label>Full name<input required maxlength="80" name="name"></label><label>Email<input required maxlength="200" type="email" name="email"></label>
 <label>Street and unit<input required maxlength="100" name="street1"></label><label>City<input required maxlength="100" name="city"></label><div class="dims"><label>State<input name="state" required pattern="[a-zA-Z]{2}" maxlength="2"></label><label>ZIP<input name="zip" required pattern="[0-9]{5}" inputmode="numeric"></label></div>
@@ -58,7 +58,7 @@
 const notice=t=>get('notice').textContent=t
 const payload=()=>Object.fromEntries(new FormData(form))
 async function api(path,body){
- const r=await fetch('https://purephase-operations.aereon-14c.workers.dev/buy/'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+ const r=await fetch('https://purephase-operations.aereon-14c.workers.dev/store/'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
  const data=await r.json()
  if(!r.ok)throw Error(path==='settings'?'Preorders aren’t open yet. Join the launch list for updates.':data.error)
  return data
@@ -68,7 +68,7 @@ async function init(){
  if(id){
   for(let i=0;i<8;i++){
    const order=await api('status/'+encodeURIComponent(id))
-   if(order.test)throw Error('Order unavailable.')
+   if(order.live!==true)throw Error('Order unavailable.')
    if(['paid','packed','shipped'].includes(order.status)){notice('Payment confirmed. Thank you for your preorder!');return}
    if(order.status==='cancelled'){notice('Checkout expired. No order was placed.');return}
    notice('Waiting for payment confirmation. Please do not pay again.')
@@ -80,7 +80,7 @@ async function init(){
  const cfg=await api('settings')
  if(cfg.live!==true)throw Error('Preorders aren’t open yet. Join the launch list for updates.')
  notice('Review your address before choosing a rate.')
- get('date').textContent='Charged today. Ships by March 1, 2027.'
+ get('date').textContent='You’ll be charged when you place your order. Ships by March 1, 2027.'
  form.hidden=false
 }
 const choices=get('options')
