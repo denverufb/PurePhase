@@ -36,7 +36,7 @@
 #options #faster{display:flex;gap:10px;cursor:pointer;border-top:1px solid #c8e5da;padding-top:12px;margin:12px 0;align-items:center;font-size:16px}
 #options input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
 #options .subtotal{border-top:1px solid #c8e5da;margin-top:14px;padding-top:12px}
-#total{font-size:21px}#shipping-status:empty{display:none}#retry{margin-bottom:10px}
+#total{font-size:21px}#notice:empty,#shipping-status:empty{display:none}#order-header{margin-bottom:20px;scroll-margin-top:95px}#pay{margin-top:14px}#retry{margin-bottom:10px}
 .purchase #pay:disabled{opacity:.5;cursor:default}
 </style></head>
 <body id="top">
@@ -57,12 +57,12 @@
       <ul class="nav-links">
 <li><a href="shop.html">The spray</a></li>
 <li><a href="index.html#ingredients">Ingredients</a></li><li><a href="index.html#values">Why PurePhase</a></li>
-<li><a class="btn btn-sm" href="index.html#alerts">Get launch alerts</a></li></ul></nav></header>
-<main class="purchase"><p id="order-header"><b>Balancing Facial Spray · $14.99</b> · Ships by March 1, 2027</p><p role="status" id="notice">Checking availability…</p>
-<div class="split"><section class="card summary"><img fetchpriority="high" loading="eager" src="assets/images/bottle-250.png" alt="PurePhase facial spray"><small>1 BOTTLE · 100 ML</small><h1>Balancing Facial Spray</h1><strong>$14.99</strong><p id="date"></p><a href="shop.html">Back to the spray</a></section>
-<form autocomplete="on" class="card" hidden id="delivery"><h2>US delivery</h2><label>Full name<input required maxlength="80" name="name" autocomplete="name"></label><label>Email<input required maxlength="200" type="email" name="email" autocomplete="email"></label>
-<label>Street and unit<input required maxlength="100" name="street1" autocomplete="shipping address-line1"></label><label>City<input required maxlength="100" name="city" autocomplete="shipping address-level2"></label><div class="dims"><label>State<input name="state" autocomplete="shipping address-level1" required pattern="[a-zA-Z]{2}" maxlength="2"></label><label>ZIP<input name="zip" autocomplete="shipping postal-code" required pattern="[0-9]{5}" inputmode="numeric"></label></div>
-<p>We share your delivery address with Shippo to calculate shipping. You’ll see the total before you pay.</p><p role="status" id="shipping-status"></p><button type="button" id="retry" hidden>Refresh shipping</button>
+</ul></nav></header>
+<main class="purchase"><p id="order-header"><b>Preorder · $14.99</b> · Ships by March 1, 2027</p><p role="status" id="notice">Checking availability…</p>
+<div class="split"><section class="card summary"><img fetchpriority="high" loading="eager" src="assets/images/bottle-250.png" alt="PurePhase facial spray"><small>PREORDER · 1 BOTTLE · 100 ML</small><h1>Balancing Facial Spray</h1><strong>$14.99</strong><p id="date"></p><a href="shop.html">Back to the spray</a></section>
+<form autocomplete="on" class="card" hidden id="delivery"><h2>US shipping address</h2><label>Full name<input required maxlength="80" name="name" minlength="2" autocomplete="name"></label><label>Email<input required maxlength="200" type="email" name="email" autocomplete="email"></label>
+<label>Street address, including unit<input required maxlength="100" name="street1" autocomplete="shipping address-line1"></label><label>City<input required maxlength="100" name="city" autocomplete="shipping address-level2"></label><div class="dims"><label>State<input name="state" autocomplete="shipping address-level1" required pattern="[a-zA-Z]{2}" maxlength="2"></label><label>ZIP<input name="zip" autocomplete="shipping postal-code" required pattern="[0-9]{5}(-?[0-9]{4})?" inputmode="numeric"></label></div>
+<p role="status" id="shipping-status"></p><button type="button" id="retry" hidden>Try again</button>
 <div id="options" hidden aria-live="polite">
 <div class="line"><span id="shipping-label"></span><b id="shipping-price"></b></div>
 <small id="transit"></small>
@@ -72,11 +72,16 @@
 <button id="pay" disabled>Continue to payment</button></form></div>
 <section id="payment"></section></main><script type="module">const get=id=>document.getElementById(id),form=get('delivery')
 const notice=t=>get('notice').textContent=t
-const payload=()=>Object.fromEntries(new FormData(form))
+function payload(){
+ const b=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim().replace(/\s+/g,' ')]))
+ b.state=b.state.toUpperCase()
+ b.zip=b.zip.slice(0,5)
+ return b
+}
 async function api(path,body){
  const r=await fetch('https://purephase-operations.aereon-14c.workers.dev/store/'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
  const data=await r.json()
- if(!r.ok)throw Error(path==='settings'?'Preorders aren’t open yet. Join the launch list for updates.':data.error)
+ if(!r.ok)throw Error(path==='settings'?'Preorders aren’t open yet. Join the newsletter for updates.':data.error)
  return data
 }
 async function init(){
@@ -94,9 +99,9 @@ async function init(){
   return
  }
  const cfg=await api('settings')
- if(cfg.live!==true)throw Error('Preorders aren’t open yet. Join the launch list for updates.')
- notice('The lowest shipping price is selected automatically.')
- get('date').textContent='You’ll be charged when you place your order. Ships by March 1, 2027.'
+ if(cfg.live!==true)throw Error('Preorders aren’t open yet. Join the newsletter for updates.')
+ notice('')
+ get('date').textContent='You’ll be charged when you place your preorder.'
  form.hidden=false
  update(true)
 }
@@ -141,26 +146,35 @@ function update(force=false){
  get('retry').hidden=true
  pay.disabled=true
  if(!fields.every(k=>form.elements[k].value.trim()&&form.elements[k].validity.valid)){
-  status.textContent='Enter your address for automatic shipping.'
+  status.textContent=''
   return
  }
- status.textContent='Finding the lowest shipping price…'
+ status.textContent='Calculating shipping…'
  timer=setTimeout(async()=>{
   try{
    const b=payload()
-   const {options,price}=await api('rates',{...b,name:'PurePhase',email:'rates@example.invalid'})
+   const request=()=>api('rates',{...b,name:'PurePhase',email:'rates@example.invalid'})
+   let result
+   try{result=await request()}catch(e){
+    if(e.status&&e.status<500)throw e
+    await new Promise(resolve=>setTimeout(resolve,1000))
+    if(current!==version||destination()!==key)return
+    result=await request()
+   }
+   const {options,price}=result
    if(current!==version||destination()!==key)return
    quote={...deliveryPair(options),price,key}
    display()
   }catch(error){
    if(current!==version)return
-   status.textContent=error.message
+   status.textContent=error.status&&error.status<500?error.message:'Shipping is temporarily unavailable. Please try again.'
    get('retry').hidden=false
   }
- },450)
+ },650)
 }
 form.addEventListener('input',()=>update())
 form.addEventListener('change',()=>update())
+form.addEventListener('focusout',()=>update())
 upgrade.onchange=()=>{if(quote)display()}
 get('retry').onclick=()=>update(true)
 window.addEventListener('pageshow',()=>update())
@@ -190,11 +204,11 @@ form.onsubmit=async e=>{
     }catch(error){
      busy=false
      form.hidden=false
-     notice(error.message)
+     notice(error.status?error.message:'Payment could not load. Please try again.')
      update(true)
     }
 }
-init().catch(e=>notice(e.message))
+init().catch(e=>notice(e.status?e.message:'Please refresh to check availability.'))
 </script><footer class="footer">
     <div class="container footer-grid">
       <div class="footer-brand">
