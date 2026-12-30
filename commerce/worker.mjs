@@ -1,5 +1,5 @@
 // Single-origin private operations console. Sandbox and live checkout gated separately.
-import {html, client, css, payHtml, payJS} from './ui.mjs'
+import {html, client, css} from './ui.mjs'
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
  'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://www.purephase.shop; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}
 const reply=(value,status=200)=>Response.json(value,{status,headers})
@@ -78,21 +78,18 @@ export default {async fetch(req,env){
   const [body,type]=assets.get(path)
   return new Response(body,{headers:{...headers,'Content-Type':type+'; charset=utf-8'}})
  }
- if(req.method==='GET'&&['/preorder','/preorder.js'].includes(path)){
-  const page=path==='/preorder'
-  return new Response(page?payHtml:payJS,{headers:{...headers,'Content-Type':page?'text/html; charset=utf-8':'text/javascript; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self' https://js.stripe.com https://*.js.stripe.com; style-src 'self' 'unsafe-inline'; img-src 'self' https://www.purephase.shop https://*.stripe.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://checkout.stripe.com; connect-src 'self' https://*.stripe.com; frame-ancestors 'none'; base-uri 'none'"}})
- }
- if(path.startsWith('/buy/')&&req.headers.get('Origin')===previewSite){
-  const cors={'Access-Control-Allow-Origin':previewSite,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin','Cache-Control':'no-store'}
+ if(req.method==='GET'&&path==='/preorder')return Response.redirect(storeSite+'/checkout.html',302)
+ const db=(q,...args)=>args.length?env.DB.prepare(q).bind(...args):env.DB.prepare(q)
+ if(path==='/stripe/webhook'&&req.method==='POST')return await webhook(req,env,db)
+ if(path.startsWith('/store/')&&req.headers.get('Origin')===storeSite){
+  const cors={'Access-Control-Allow-Origin':storeSite,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin','Cache-Control':'no-store'}
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors})
-  if(isLive(env)||env.PUBLIC_CHECKOUT!=='test')return Response.json({error:'The test checkout is closed.'},{status:403,headers:cors})
   try{
-   const response=await storefront(req,env,(q,...args)=>args.length?env.DB.prepare(q).bind(...args):env.DB.prepare(q),path,previewSite)
+   const response=await storefront(req,env,db,path,storeSite)
    for(const [k,v] of Object.entries(cors))response.headers.set(k,v)
    return response
-  }catch(e){return Response.json({error:e.safe?e.message:'Preview unavailable. Please try again.'},{status:e.safe?e.code:503,headers:cors})}
+  }catch(e){return Response.json({error:e.safe?e.message:'Checkout unavailable. Please try again.'},{status:e.safe?e.code:503,headers:cors})}
  }
- if(path.startsWith('/buy/')||path==='/stripe/webhook')return await storefront(req,env,(q,...args)=>args.length?env.DB.prepare(q).bind(...args):env.DB.prepare(q),path,origin)
  if(!path.startsWith('/api/'))return reply({error:'Not found'},404)
 
  requireValue(env.DB,'Database binding missing.',503)
@@ -111,9 +108,9 @@ export default {async fetch(req,env){
   const product=await sql('SELECT * FROM product').first()
   const sender=await sql('SELECT address FROM origin').first()
   const parcels=(await sql('SELECT * FROM parcels ORDER BY qty').all()).results
-  const orders=(await sql('SELECT id,created,qty,email,amount,shipping,status,tracking,test FROM orders ORDER BY created DESC LIMIT 100').all()).results
+  const orders=(await sql('SELECT id,created,qty,email,amount,shipping,status,tracking,test,ship_to FROM orders WHERE test=0 OR payment_ref IS NULL ORDER BY test ASC,created DESC LIMIT 300').all()).results
   const stats=await sql("SELECT count(*) AS orders,coalesce(sum(CASE WHEN status NOT IN ('cancelled','refunded') THEN qty ELSE 0 END),0) AS committed,coalesce(sum(CASE WHEN status IN ('paid','packed','shipped') THEN amount ELSE 0 END),0) AS sales FROM orders WHERE test=0").first()
-  return reply({product,sender:sender?JSON.parse(sender.address):null,parcels,orders,stats,price,shipBy,liveShippo:!!env.SHIPPO_LIVE_TOKEN?.startsWith('shippo_live_'),stripeReady:settings(env).ready,shippo:!!env.SHIPPO_TOKEN?.startsWith('shippo_test_')})
+  return reply({product,sender:sender?JSON.parse(sender.address):null,parcels,orders,stats,price,shipBy,liveShippo:!!env.SHIPPO_LIVE_TOKEN?.startsWith('shippo_live_'),open:settings(env).ready&&env.STORE_LAUNCH==='live-mo'&&Date.now()<Date.parse(shipBy+'T00:00:00Z')&&stats.committed<product.capacity,stripeReady:settings(env).ready,shippo:!!env.SHIPPO_TOKEN?.startsWith('shippo_test_')})
  }
  requireValue(req.method==='POST' && req.headers.get('Origin')===origin && req.headers.get('Content-Type')==='application/json','Invalid request.',403)
  const raw=await req.text()
@@ -137,6 +134,17 @@ export default {async fetch(req,env){
   const parcel=await sql('SELECT * FROM parcels WHERE qty=?',b.qty).first()
   const options=await rates(env,sender&&JSON.parse(sender.address),b,parcel||(b.qty===1?estimate:null),fetch,b.live===true)
   return reply({options,estimated:!parcel,subtotal:price*b.qty})
+ }else if(path==='/api/fulfill'){
+  requireValue(typeof b.id==='string'&&['paid','packed'].includes(b.status))
+  const tracking=b.status==='packed'?String(b.tracking||'').trim():null
+  if(b.status==='packed')requireValue(/^[A-Za-z0-9 -]{6,64}$/.test(tracking),'Add the carrier tracking number.')
+  const row=await sql('SELECT ship_to FROM orders WHERE id=? AND test=0 AND status=?',b.id,b.status).first()
+  requireValue(row,'This order changed. Refresh before continuing.',409)
+  const address=JSON.parse(row.ship_to)
+  requireValue(address.paidTotal&&address.street1,'Payment details are incomplete.',409)
+  requireValue(!address.review||b.reviewed===true,'Please compare both addresses before packing.',409)
+  const result=await sql('UPDATE orders SET status=?,tracking=? WHERE id=? AND test=0 AND status=?',b.status==='paid'?'packed':'shipped',tracking,b.id,b.status).run()
+  requireValue(result.meta.changes===1,'Order already updated.',409)
  }else if(path==='/api/sample'){
   await sql("INSERT INTO orders(id,qty,email,amount,shipping,status,test,ship_to) VALUES (?,1,'demo@example.com',?,0,'reserved',1,'{}')",'DEMO-'+crypto.randomUUID(),price).run()
  }else if(path==='/api/advance'){
@@ -151,38 +159,31 @@ export default {async fetch(req,env){
  }catch(e){return e.safe?reply({error:e.message},e.code):reply({error:'Operation unavailable. Check database setup and inventory limits.'},503)}
 }}
 
-const previewSite='https://www.purephase.shop'
+const storeSite='https://www.purephase.shop'
 const shipBy='2027-03-01'
 const estimate={qty:1,length:5,width:2,height:3,weight:12}
-const isLive=env=>env.CHECKOUT_MODE==='live'
 function settings(env){
- const live=isLive(env),mode=live?'live':'test'
- const key=live?env.STRIPE_LIVE_KEY:env.STRIPE_TEST_KEY
- const publishable=live?env.STRIPE_LIVE_PUBLIC:env.STRIPE_TEST_PUBLIC
- const token=live?env.SHIPPO_LIVE_TOKEN:env.SHIPPO_TOKEN
- const signing=live?env.STRIPE_LIVE_WEBHOOK:env.STRIPE_TEST_WEBHOOK
- const ready=!!(key?.startsWith('rk_'+mode+'_')&&publishable?.startsWith('pk_'+mode+'_')&&token?.startsWith('shippo_'+mode+'_')&&signing?.startsWith('whsec_'))
- return {live,key,publishable,token,signing,ready}
+ const key=env.STRIPE_LIVE_KEY,publishable=env.STRIPE_LIVE_PUBLIC
+ const ready=!!(key?.startsWith('rk_live_')&&publishable?.startsWith('pk_live_')&&env.SHIPPO_LIVE_TOKEN?.startsWith('shippo_live_')&&env.STRIPE_LIVE_WEBHOOK?.startsWith('whsec_'))
+ return {live:true,key,publishable,ready}
 }
 async function storefront(req,env,sql,path,origin){
  const cfg=settings(env)
- if(path==='/stripe/webhook'&&req.method==='POST')return webhook(req,env,sql)
- if(path.startsWith('/buy/status/')&&req.method==='GET'){
-  const id=path.slice('/buy/status/'.length)
+ if(path.startsWith('/store/status/')&&req.method==='GET'){
+  const id=path.slice('/store/status/'.length)
   requireValue(/^[a-f0-9-]{36}$/.test(id))
-  const row=await sql('SELECT status,test FROM orders WHERE id=?',id).first()
-  requireValue(row&&(origin!==previewSite||row.test===1),'Order not found.',404)
-  return reply(row)
+  const row=await sql('SELECT status FROM orders WHERE id=? AND test=0',id).first()
+  requireValue(row,'Order not found.',404)
+  return reply({live:true,status:row.status})
  }
- const available=cfg.ready&&(cfg.live?env.PUBLIC_CHECKOUT==='enabled':env.PUBLIC_CHECKOUT==='test')&&(!cfg.live||env.TAX_REVIEWED==='yes')&&Date.now()<Date.parse(shipBy+'T00:00:00Z')
- requireValue(available,'Preorders are not open yet.',503)
+ requireValue(cfg.ready&&env.STORE_LAUNCH==='live-mo'&&Date.now()<Date.parse(shipBy+'T00:00:00Z'),'Preorders are not open yet.',503)
  const sender=await sql('SELECT address FROM origin').first()
  const measured=await sql('SELECT * FROM parcels WHERE qty=1').first()
  const parcel=measured||estimate
  const stock=await sql("SELECT capacity-(SELECT coalesce(sum(qty),0) FROM orders WHERE test=0 AND status NOT IN ('cancelled','refunded')) AS left_now FROM product WHERE id=1").first()
  requireValue(!cfg.live||stock?.left_now>0,'This batch is fully reserved.',409)
- if(path==='/buy/settings'&&req.method==='GET')return reply({shipBy,price,live:cfg.live,estimated:!measured})
- requireValue(['/buy/rates','/buy/start'].includes(path)&&req.method==='POST'&&req.headers.get('Origin')===origin&&req.headers.get('Content-Type')==='application/json','Invalid request.',403)
+ if(path==='/store/settings'&&req.method==='GET')return reply({shipBy,price,live:cfg.live,estimated:!measured})
+ requireValue(['/store/rates','/store/start'].includes(path)&&req.method==='POST'&&req.headers.get('Origin')===origin&&req.headers.get('Content-Type')==='application/json','Invalid request.',403)
  await throttle(req,sql,'checkout',40)
  const raw=await req.text()
  requireValue(raw.length<=2048)
@@ -192,7 +193,7 @@ async function storefront(req,env,sql,path,origin){
  const dest=address(b)
  dest.name=b.name.trim()
  const options=await rates(env,sender&&JSON.parse(sender.address),dest,parcel,fetch,cfg.live)
- if(path==='/buy/rates')return reply({options,price})
+ if(path==='/store/rates')return reply({options,price})
  const selected=options.find(o=>o.shipping===b.shipping&&o.service===b.service&&o.provider===b.provider)
  requireValue(selected,'Shipping changed. Please request fresh rates.',409)
  const id=crypto.randomUUID()
@@ -208,15 +209,25 @@ async function storefront(req,env,sql,path,origin){
   'shipping_options[0][shipping_rate_data][fixed_amount][currency]':'usd',
   'custom_text[submit][message]':cfg.live?'Preorder charged today. Ships by March 1, 2027.':'Test order only. No shipment.',
   'metadata[order_id]':id,'metadata[source]':'purephase','payment_intent_data[metadata][order_id]':id,
-  return_url:origin+(origin===previewSite?'/checkout.html':'/preorder')+'?order='+id,expires_at:String(Math.floor(Date.now()/1000)+2100)
+  return_url:origin+'/checkout?order='+id,expires_at:String(Math.floor(Date.now()/1000)+2100)
  })
- if(env.STRIPE_TAX==='enabled')params.set('automatic_tax[enabled]','true')
+ params.set('automatic_tax[enabled]','true')
+ params.set('shipping_address_collection[allowed_countries][0]','US')
+ params.set('line_items[0][price_data][tax_behavior]','exclusive')
+ params.set('line_items[0][price_data][product_data][tax_code]','txcd_32050013')
+ params.set('shipping_options[0][shipping_rate_data][tax_behavior]','exclusive')
+ params.set('custom_text[shipping_address][message]','Confirm the same address used for your shipping quote. If the address changes, return for a new rate.')
+ params.set('payment_intent_data[receipt_email]',b.email)
  let session
  try{
   const res=await fetch('https://api.stripe.com/v1/checkout/sessions',{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+cfg.key,'Stripe-Version':'2024-06-20','Idempotency-Key':id,'Content-Type':'application/x-www-form-urlencoded'},body:params})
   if(res.ok)session=await res.json()
+  else{
+   const error=(await res.json()).error
+   console.warn('Stripe session rejected',res.status,error?.code,error?.param)
+  }
  }catch{}
- requireValue(session?.client_secret&&session.livemode===cfg.live&&session.id,'Stripe checkout is temporarily unavailable.',502)
+ requireValue(session?.client_secret?.startsWith('cs_live_')&&session.livemode===true&&session.id?.startsWith('cs_live_'),'Stripe checkout is temporarily unavailable.',502)
  try{
   await sql("INSERT INTO orders(id,qty,email,payment_ref,amount,shipping,status,test,ship_to) VALUES(?,1,?,?,?,?,'reserved',?,?)",id,b.email,session.id,price,selected.shipping,cfg.live?0:1,JSON.stringify({...dest,route,shipBy})).run()
  }catch{requireValue(false,'Unable to reserve a bottle. Please check availability.',409)}
@@ -246,6 +257,13 @@ async function webhook(req,env,sql){
  requireValue(order&&s.livemode===event.livemode&&s.livemode===(order.test===0)&&s.client_reference_id===order.id,'Order mismatch.',409)
  const paid=event.type==='checkout.session.completed'
  if(paid)requireValue(s.payment_status==='paid'&&s.currency==='usd'&&s.amount_subtotal===order.amount&&s.total_details?.amount_shipping===order.shipping&&s.amount_total===order.amount+order.shipping+(s.total_details?.amount_tax||0),'Payment mismatch.',409)
- await sql("UPDATE orders SET status=? WHERE id=? AND status='reserved'",paid?'paid':'cancelled',order.id).run()
+ if(paid&&s.livemode){
+  const ship=s.collected_information?.shipping_details||s.shipping_details
+  const a=ship?.address
+  const quote=JSON.parse(order.ship_to)
+  const same=a&&a.country==='US'&&a.postal_code?.slice(0,5)===quote.zip?.slice(0,5)&&a.state===quote.state&&a.line1?.trim().toLowerCase()===quote.street1?.trim().toLowerCase()&&!a.line2
+  const details={...quote,review:!same,confirmed:ship||null,paidTotal:s.amount_total,tax:s.total_details?.amount_tax||0,payment:s.payment_intent}
+  await sql("UPDATE orders SET status='paid',ship_to=? WHERE id=? AND status='reserved'",JSON.stringify(details),order.id).run()
+ }else await sql("UPDATE orders SET status=? WHERE id=? AND status='reserved'",paid?'paid':'cancelled',order.id).run()
  return reply({ok:true})
 }

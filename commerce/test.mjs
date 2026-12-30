@@ -76,44 +76,56 @@ assert.equal(list.map(x=>x.shipping).join(','),'459,600')
 const {webcrypto}=await import('node:crypto')
 const now=Math.floor(Date.now()/1000)
 const secret='whsec_'+randomUUID()
-const fixture={...env,STRIPE_TEST_KEY:'rk_test_dummy',STRIPE_TEST_PUBLIC:'pk_test_dummy',SHIPPO_TOKEN:'shippo_test_dummy',STRIPE_TEST_WEBHOOK:secret,PUBLIC_CHECKOUT:'test'}
+await call('product',{capacity:2,version:1,cost:300})
+const fixture={...env,STRIPE_LIVE_KEY:'rk_live_dummy',STRIPE_LIVE_PUBLIC:'pk_live_dummy',SHIPPO_LIVE_TOKEN:'shippo_live_dummy',STRIPE_LIVE_WEBHOOK:secret,STORE_LAUNCH:'live-mo'}
 const shop='https://www.purephase.shop'
 const preview=(path,method='GET',site=shop,config=fixture)=>worker.fetch(new Request(origin+path,{method,headers:{Origin:site}}),config)
-assert.equal((await preview('/buy/settings')).headers.get('access-control-allow-origin'),shop)
-assert.equal((await preview('/buy/start','OPTIONS')).status,204)
+assert.equal((await preview('/store/settings')).headers.get('access-control-allow-origin'),shop)
+assert.equal((await preview('/store/start','OPTIONS')).status,204)
 assert.equal((await preview('/api/dashboard')).headers.get('access-control-allow-origin'),null)
-assert.equal((await preview('/buy/start','OPTIONS','https://example.com')).headers.get('access-control-allow-origin'),null)
-assert.equal((await preview('/buy/settings','GET',shop,{...fixture,CHECKOUT_MODE:'live'})).status,403)
+assert.equal((await preview('/store/start','OPTIONS','https://example.com')).headers.get('access-control-allow-origin'),null)
+assert.equal((await preview('/store/settings','GET',shop,{...fixture,STORE_LAUNCH:'closed'})).status,503)
 const simulated=async(url,init)=>{
  if(url.endsWith('/shipments/'))return Response.json({rates:[{provider:'USPS',currency:'USD',amount:'5.50',servicelevel:{name:'Ground'},object_id:'simulated'}]})
+ assert.equal(init.body.get('automatic_tax[enabled]'),'true')
+ assert.equal(init.body.get('shipping_address_collection[allowed_countries][0]'),'US')
+ assert.equal(init.body.get('line_items[0][price_data][product_data][tax_code]'),'txcd_32050013')
  assert.equal(init.body.get('shipping_options[0][shipping_rate_data][fixed_amount][amount]'),'550')
- assert.ok(init.body.get('return_url').startsWith(shop+'/checkout.html?order='))
+ assert.ok(init.body.get('return_url').startsWith(shop+'/checkout?order='))
  assert.equal(init.body.get('line_items[0][price_data][unit_amount]'),'1499')
- return Response.json({client_secret:'dummy',id:'cs_test_dummy',livemode:false})
+ return Response.json({client_secret:'cs_live_dummy_secret',id:'cs_live_dummy',livemode:true})
 }
-const post=async(path,data,headers={})=>worker.fetch(new Request(origin+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...headers},body:JSON.stringify(data)}),fixture)
+const post=async(path,data,headers={})=>worker.fetch(new Request(origin+path,{method:'POST',headers:{Origin:shop,'Content-Type':'application/json',...headers},body:JSON.stringify(data)}),fixture)
 const payload={...sender,name:'Example Customer',email:'sample@example.com',shipping:550,service:'Ground',provider:'USPS'}
 const prev=globalThis.fetch
 try{
  globalThis.fetch=simulated
- assert.equal((await post('/buy/start',{...payload,shipping:1})).status,409)
- assert.equal((await post('/buy/start',payload,{Origin:shop})).status,200)
- const order=db.prepare("SELECT * FROM orders WHERE payment_ref='cs_test_dummy'").get()
+ assert.equal((await post('/store/start',{...payload,shipping:1})).status,409)
+ assert.equal((await post('/store/start',payload,{Origin:shop})).status,200)
+ const order=db.prepare("SELECT * FROM orders WHERE payment_ref='cs_live_dummy'").get()
  assert.equal(order.status,'reserved')
- const session={id:order.payment_ref,livemode:false,client_reference_id:order.id,payment_status:'paid',currency:'usd',amount_subtotal:1499,amount_total:2049,total_details:{amount_shipping:550},metadata:{source:'purephase',order_id:order.id}}
- const evt={type:'checkout.session.completed',livemode:false,data:{object:session}}
+ const session={id:order.payment_ref,livemode:true,client_reference_id:order.id,payment_status:'paid',currency:'usd',amount_subtotal:1499,amount_total:2200,total_details:{amount_shipping:550,amount_tax:151},collected_information:{shipping_details:{name:'Sample',address:{country:'US',line1:sender.street1,postal_code:sender.zip,state:sender.state}}},metadata:{source:'purephase',order_id:order.id}}
+ const evt={type:'checkout.session.completed',livemode:true,data:{object:session}}
  assert.equal((await post('/stripe/webhook',evt)).status,400)
  const enc=new TextEncoder()
  const h=await webcrypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign'])
  const sig=Array.from(new Uint8Array(await webcrypto.subtle.sign('HMAC',h,enc.encode(now+'.'+JSON.stringify(evt))))).map(n=>n.toString(16).padStart(2,'0')).join('')
  for(let i=0;i<2;i++)assert.equal((await post('/stripe/webhook',evt,{'Stripe-Signature':'t='+now+',v1='+sig})).status,200)
- assert.equal(db.prepare("SELECT status FROM orders WHERE payment_ref='cs_test_dummy'").get().status,'paid')
+ assert.equal(db.prepare("SELECT status FROM orders WHERE payment_ref='cs_live_dummy'").get().status,'paid')
+ const settled=(await call('dashboard')).orders.find(o=>o.id===order.id)
+ assert.equal(JSON.parse(settled.ship_to).paidTotal,2200)
+ assert.equal(JSON.parse(settled.ship_to).tax,151)
+ await call('fulfill',{id:order.id,status:'paid'})
+ await call('fulfill',{id:order.id,status:'paid'},409)
+ await call('fulfill',{id:order.id,status:'packed',tracking:'12345678'})
+ assert.equal((await (await preview('/store/status/'+order.id)).json()).status,'shipped')
+ assert.equal((await preview('/store/settings')).status,409)
 }finally{globalThis.fetch=prev}
 
 await call('logout',{})
 await call('dashboard',null,401)
 for(let i=0;i<6;i++)assert.equal((await loginTest('wrong')).status,401)
 assert.equal((await loginTest(env.ADMIN_PASSWORD)).status,429)
-assert.equal((await worker.fetch(new Request(origin+'/buy/settings'),{...fixture,CHECKOUT_MODE:'live',TAX_REVIEWED:'yes',STRIPE_LIVE_KEY:'rk_live_dummy',STRIPE_LIVE_PUBLIC:'pk_live_dummy',STRIPE_LIVE_WEBHOOK:secret,SHIPPO_LIVE_TOKEN:'shippo_live_dummy'})).status,503)
+assert.equal((await worker.fetch(new Request(origin+'/store/settings',{headers:{Origin:shop}}),{...fixture,STORE_LAUNCH:'closed',TAX_REVIEWED:'yes',STRIPE_LIVE_KEY:'rk_live_dummy',STRIPE_LIVE_PUBLIC:'pk_live_dummy',STRIPE_LIVE_WEBHOOK:secret,SHIPPO_LIVE_TOKEN:'shippo_live_dummy'})).status,503)
 db.close()
 export const result='Passed authentication, origin, inventory, simulation, assets, rate handling checkout totals, invalid signatures and duplicate webhook tests'

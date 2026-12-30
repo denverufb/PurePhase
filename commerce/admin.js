@@ -30,7 +30,8 @@ for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>{
  $('notice').textContent=''
 }
 async function render(){
- const {product,orders,stats,price,parcels,sender,shippo,liveShippo}=await api('dashboard')
+ const {product,orders,stats,price,parcels,sender,shippo,liveShippo,open}=await api('dashboard')
+ $('launch').textContent=open?'Preorders open':'Checkout closed'
  version=product.version
  $('login').hidden=true
  $('app').hidden=$('logout').hidden=false
@@ -47,6 +48,30 @@ async function render(){
   const tr=add($('rows'),'tr','')
   for(const v of [o.test?'Sample '+o.id.slice(5,11):o.id,o.email,o.qty,money(o.amount),money(o.shipping),o.status,o.tracking||'—'])add(tr,'td',v)
   const td=add(tr,'td','')
+  if(!o.test){
+   const dest=JSON.parse(o.ship_to||'{}')
+   const box=add(td,'details','')
+   add(box,'summary','View order')
+   const ship=dest.confirmed,a=ship?.address
+   if(dest.review)add(box,'strong','Check address against the original quote')
+   if(a)add(box,'p',[ship.name,a.line1,a.line2,a.city,a.state,a.postal_code,a.country].filter(Boolean).join(', '))
+   add(box,'p',[a?'Quoted for':'Delivery',dest.name,dest.street1,dest.city,dest.state,dest.zip].filter(Boolean).join(' · '))
+   add(box,'p',[dest.route,dest.shipBy&&'Ship by '+dest.shipBy].filter(Boolean).join(' · '))
+   if(dest.paidTotal){
+    add(box,'p','Tax '+money(dest.tax)+' · Paid '+money(dest.paidTotal))
+    add(box,'p',dest.payment||'')
+    if(['paid','packed'].includes(o.status)){
+     const packing=o.status==='paid'
+     add(box,'button',packing?'Mark packed':'Add tracking and mark shipped').onclick=()=>act(async()=>{
+      if(dest.review&&!confirm('Have you checked the delivery address and postage difference?'))return
+      const tracking=packing?null:prompt('Enter the carrier tracking number')
+      if(!packing&&!tracking)return
+      if(confirm(packing?'Mark this order packed?':'Mark this order shipped with '+tracking+'?'))await save('fulfill',{id:o.id,status:o.status,tracking,reviewed:true})
+     })
+    }
+   }
+   continue
+  }
   const label={reserved:'Simulate payment',paid:'Mark packed',packed:'Simulate shipping'}[o.status]
   if(o.test&&label)add(td,'button',label).onclick=()=>act(()=>save('advance',{id:o.id,status:o.status}))
  }
@@ -62,8 +87,9 @@ async function render(){
   add($('sizes'),'p','Provisional • 5 × 2 × 3 in · 12 oz. Save a measured one-bottle parcel to replace this estimate.')
  }
  $('quote').elements.mode.options[1].disabled=!liveShippo
+ if(liveShippo)$('quote').elements.mode.value='live'
  if(sender)for(const k of ['street1','state','city','zip'])$('sender').elements[k].value=sender[k]||''
- $('connection').textContent=!shippo?'Shippo test key needed.':!sender?.street1?'Add a sender address.':liveShippo?'Live and test keys configured. Select a mode below.':'Test key configured.'
+ $('connection').textContent=!shippo?'Shippo test key needed.':!sender?.street1?'Add a sender address.':liveShippo?'Live rates available.':'Test key configured.'
  $('rate').disabled=!(shippo&&sender?.street1)
  $('results').replaceChildren()
 }

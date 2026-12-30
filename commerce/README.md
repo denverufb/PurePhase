@@ -1,7 +1,7 @@
 # PurePhase Operations
 
-Run node test.mjs with Node 22.13+ and node build.mjs before deploying bundle.txt to the Worker. Bind DB to D1 and apply schema.sql. Configure ADMIN_PASSWORD as an encrypted Worker secret. Login creates an hour-long secure session. ADMIN_TOKEN no longer authenticates.
+Run node test.mjs with Node 22.13+ in a clean process. The build compiles admin assets into bundle.txt. The Worker requires D1 binding DB with schema.sql and encrypted ADMIN_PASSWORD, STRIPE_LIVE_KEY, STRIPE_LIVE_PUBLIC, STRIPE_LIVE_WEBHOOK and SHIPPO_LIVE_TOKEN. Keep the old sandbox webhook signing key for outstanding expirations. Never commit credentials.
 
-Use PUBLIC_CHECKOUT=test with CHECKOUT_MODE unset to open /preorder in sandbox mode. Remove PUBLIC_CHECKOUT to close. Keep SHIPPO_TOKEN, STRIPE_TEST_KEY, STRIPE_TEST_PUBLIC and STRIPE_TEST_WEBHOOK separate from SHIPPO_LIVE_TOKEN and the equivalent STRIPE_LIVE_* settings. Each webhook points to /stripe/webhook for checkout.session.completed and checkout.session.expired. No secrets or private addresses belong in Git.
+Set STORE_LAUNCH to live-mo only for paid preorders with the Missouri registration in Stripe Tax. Remove it to close new checkouts. Open Stripe sessions may still complete. The public site calls /store from https://www.purephase.shop only. Purchases use the Stripe skin care tax code, $14.99 in USD, one bottle per order and Shippo rates using the stored parcel or the approved 12 oz estimate. Stripe collects the final address. Compare flagged orders before shipping. Buy labels separately. Update tracking after dispatch. Refunds must be handled and reconciled separately in Stripe.
 
-Keep live checkout disabled until shipping, tax, fulfillment and end-to-end tests have been reviewed. The provisional 12 oz parcel is for testing. Quotes do not purchase postage.
+Deploy the public site as a Cloudflare Pages direct upload to purephase-storefront. The archive root must contain the site's public assets and _headers, never the commerce folder. DNS is managed in Hostinger. GitHub updates alone do not update the Pages deployment.
