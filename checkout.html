@@ -70,7 +70,7 @@
 <small id="transit"></small>
 <label hidden id="faster"><input type="checkbox" id="upgrade"><span>Expedited shipping<small id="difference"></small></span></label>
 <div class="line subtotal"><span>Total before tax</span><b id="total"></b></div>
-<small>Transit time starts when your preorder ships.</small></div>
+<small>Transit estimates start when your preorder ships. Delivery dates aren’t guaranteed.</small></div>
 <button id="pay" disabled>Continue to payment</button></form></div>
 <section id="payment"></section></main><script type="module">const get=id=>document.getElementById(id),form=get('delivery')
 const notice=t=>get('notice').textContent=t
@@ -115,7 +115,17 @@ function deliveryPair(options){
   .sort((a,b)=>a.shipping-b.shipping||days(a)-days(b))
  const standard=list[0]
  if(!standard)throw Error('No shipping rates available for this address.')
- const fast=list.find(o=>days(o)<days(standard)&&Number.isFinite(days(standard)))
+ const express=o=>{
+  const name=o.service.trim().replace(/^(UPS|USPS|FedEx)\s+/i,'')
+  if(/ground|saver ground|economy|surepost|mail innovations/i.test(name))return false
+  switch(o.provider.trim().toLowerCase()){
+   case 'ups':return /^(next day air|2nd day air|second day air|3 day select)\b/i.test(name)
+   case 'usps':return /^priority mail express\b/i.test(name)
+   case 'fedex':return /^(first overnight|priority overnight|standard overnight|2day|2 day|express saver)\b/i.test(name)
+   default:return false
+  }
+ }
+ const fast=list.find(o=>express(o)&&o.shipping>standard.shipping&&days(o)<days(standard)&&Number.isFinite(days(standard)))
  return {standard,fast}
 }
 const money=c=>'$'+(c/100).toFixed(2)
@@ -126,13 +136,14 @@ let timer,version=0,quote,busy=false,previous=''
 function display(){
  const {standard,fast,price}=quote
  const selected=upgrade.checked&&fast?fast:standard
- const travel=selected.days>0?' · '+selected.days+' business day'+(Number(selected.days)===1?'':'s')+' in transit':''
+ const service=o=>o.service.toLowerCase().startsWith(o.provider.toLowerCase())?o.service:o.provider+' '+o.service
+ const travel=selected.days>0?' · Est. '+selected.days+' business day'+(Number(selected.days)===1?'':'s')+' in transit':''
  get('shipping-label').textContent=upgrade.checked?'Expedited shipping':'Standard shipping'
  get('shipping-price').textContent=money(selected.shipping)
- get('transit').textContent=selected.provider+' '+selected.service+travel
+ get('transit').textContent=service(selected)+travel
  get('total').textContent=money(price+selected.shipping)
  get('faster').hidden=!fast
- if(fast)get('difference').textContent='+'+money(fast.shipping-standard.shipping)+' · '+fast.days+' business day'+(Number(fast.days)===1?'':'s')+' in transit'
+ if(fast)get('difference').textContent='+'+money(fast.shipping-standard.shipping)+' · '+service(fast)+' · Est. '+fast.days+' business day'+(Number(fast.days)===1?'':'s')+' in transit'
  get('options').hidden=false
  pay.disabled=false
  status.textContent=''
